@@ -56,6 +56,8 @@ vector = {
 }
 bee = {
     "operation_mode": "external_only",
+    "runtime_channel": {"enabled": False, "inject": {"enabled": False}},
+    "correlation": {"inject_carrier": False},
     "topology": {"use_local_docker": True},
     "export": {
         "endpoint": "http://127.0.0.1:14328",

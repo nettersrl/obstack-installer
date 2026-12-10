@@ -212,7 +212,8 @@ def once(args):
                         ref,
                     ]
                     failure = subprocess.run(
-                        cmd + (["run"] if key == "bee" else []),
+                        cmd
+                        + (["run", "--license", "/dev/null"] if key == "bee" else []),
                         capture_output=True,
                         timeout=30,
                         check=False,

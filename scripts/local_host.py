@@ -30,7 +30,7 @@ def connect(config_path, ssh):
             stdin=f,
             check=True,
         )
-    test = f"curl -fsS --noproxy '*' --max-time 5 --cacert /etc/eagle-infra-agent/server-ca.pem https://{c.domain}:{c.port}/ready"
+    test = f"sudo curl -fsS --noproxy '*' --max-time 5 --cacert /etc/eagle-infra-agent/server-ca.pem https://{c.domain}:{c.port}/ready"
     if subprocess.run([*ssh, test], capture_output=True, check=False).returncode == 0:
         return
     remote_hosts = (
