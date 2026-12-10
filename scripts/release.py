@@ -108,10 +108,10 @@ def once(args):
                 ["git", "-C", dest, "checkout", "-q", "--detach", commits[repo]],
                 check=True,
             )
+        from github_release import source_revision
+
         installer_revision = (
-            output(["git", "-C", ROOT, "rev-parse", "HEAD"])
-            if (ROOT / ".git").exists()
-            else "archive"
+            source_revision(ROOT) if (ROOT / ".git").exists() else "archive"
         )
         if args.watch and args.output.is_file():
             last = json.loads(args.output.read_text())
@@ -280,15 +280,14 @@ def once(args):
             "images": images,
         }
         if public:
-            from installer_image import publish_installer
+            from github_release import publish
             from signing import sign_release
 
             with tempfile.TemporaryDirectory(dir=args.output.parent) as stage:
                 descriptor = Path(stage) / "public-release.json"
                 save(descriptor, release)
                 sign_release(descriptor, args.signing_dir)
-                ref = publish_installer(args, descriptor)
-                save(cache / "installer.json", {"image": ref})
+                publish(ROOT, descriptor, installer_revision)
                 os.replace(str(descriptor) + ".sig", str(args.output) + ".sig")
                 os.replace(descriptor, args.output)
         else:

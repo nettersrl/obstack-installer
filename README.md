@@ -2,6 +2,22 @@
 
 Install the Eagle console, Auth, Piper, Functions, EagleSRE and signed telemetry ingestion with the Python program `obstackctl`. Run the `./obstack` launcher from this directory. It selects the image policy, orchestrates the install and runs the acceptance test. Each installation owns a Kubernetes namespace, an Auth tenant and private Git repositories seeded from the packaged blueprints.
 
+## Install published images
+
+Use a linux/amd64 Kubernetes cluster with Traefik, network policies, a default writable storage class and cert-manager with a working ClusterIssuer. Configure three DNS records for the ingress address, for example `observe.example.org`, `git.observe.example.org` and `ingest.observe.example.org`. Reserve 87 GiB of logical persistent volumes for the bundled configuration. External PostgreSQL reduces the in-cluster allocation. Actual disk use depends on retention and traffic.
+
+On a Linux workstation with Git, kubectl, curl, OpenSSL and Python 3.11+, clone the public installer. The launcher fetches Helm and Cosign and verifies the manifest against the bundled publisher key.
+
+```sh
+git clone https://github.com/nettersrl/obstack-installer.git
+cd obstack-installer
+cp examples/public.toml install.toml
+# Set the cluster context, DNS name, issuer and administrator email in install.toml.
+./obstack public install.toml --license-key-file /private/obstack-license-key
+```
+
+The publisher uses a pinned key and detached signatures without a public transparency log. Public mode verifies the signed release and component digests before installation. It requests an `obstack-eagle` activation from Netter Licman and stores the resulting installation token in a namespace Secret. Mount permissions limit access to the Eagle workload. Each public Eagle process obtains and verifies its product- and installation-bound grant before opening the API or starting workers. It rechecks while running and terminates on denial, invalid signature or expiry. Each Bee node has its own activation. Public endpoint TLS uses the configured ClusterIssuer. Auth continues to authorize console and agent requests.
+
 ## Developer workstation
 
 Use an x86-64 Linux host with single-node k3s, a working kubectl context, Traefik with its CRDs, a default storage class, network-policy enforcement, Docker with Buildx, Git, curl, OpenSSL, Python 3.11+, sudo access to local k3s, and the NSS utilities `certutil` and `pk12util`. The launcher installs Helm in the operator’s home if needed. The first compilation also downloads build dependencies. Source repositories are checked out beside the installer. Missing repositories are cloned from Codeberg using the developer's SSH identity.
@@ -26,7 +42,7 @@ Sign in with the address configured in the TOML. The local ingress requires a cl
 
 ## Publish from your own host
 
-The publisher requires Docker Buildx with the default Docker driver, Skopeo, Git source access and a Docker Hub credential with write access to `obstackit`. Authenticate with Docker's interactive prompt or password-stdin. The installer fetches the pinned Cosign tool if needed. Use the authorized signing identity from the publisher's private `~/.local/state/obstackctl-signing` directory. Back up this directory separately. Its public half must match `obstackctl/assets/publisher.pub`.
+The publisher requires Docker Buildx with the default Docker driver, Skopeo, Git source access and a Docker Hub credential with write access to `obstackit`. Authenticate the GitHub CLI (`gh`) with write access to `nettersrl/obstack-installer` for release publication. Authenticate with Docker's interactive prompt or password-stdin. The installer fetches the pinned Cosign tool if needed. Use the authorized signing identity from the publisher's private `~/.local/state/obstackctl-signing` directory. Back up this directory separately. Its public half must match `obstackctl/assets/publisher.pub`.
 
 ```sh
 docker login --username obstackit
@@ -35,28 +51,9 @@ docker login --username obstackit
 ./obstack release --fetch --watch 300
 ```
 
-A single run selects committed local main revisions. Watch mode fetches each origin/main and retries incomplete releases. It writes per-component logs in `~/.local/state/obstackctl-release/public`. The release builds the production Bee target with `BEE_LICENSE_FEATURE=licman` and Eagle with `EAGLE_LICENSE_FEATURE=licman`. The publisher runs both binaries to check their compiled features and requires both to refuse startup without licensing material. It pushes versioned images, checks anonymously fetched image manifests against the local builds, signs the digests with Cosign and verifies the signatures. The release descriptor binds component names, Git revisions and digests. The signed installer image carries that descriptor, signature, code and blueprints. The `preview` tag advances after the installer has a signed immutable digest. End users need read access to public Docker Hub only.
+A single run selects committed local main revisions. Watch mode fetches each origin/main and retries incomplete releases. It writes per-component logs in `~/.local/state/obstackctl-release/public`. The release builds the production Bee target with `BEE_LICENSE_FEATURE=licman` and Eagle with `EAGLE_LICENSE_FEATURE=licman`. The publisher runs both binaries to check their compiled features and requires both to refuse startup without licensing material. It pushes versioned images, checks anonymously fetched image manifests against the local builds, signs the digests with Cosign and verifies the signatures. The release descriptor binds component names, Git revisions and digests. The publisher commits the manifest and its signature together on GitHub main using the workstation's GitHub CLI session. A fresh clone receives the complete release. The watcher ignores commits that change only these two files.
 
 The publisher can also run `./obstack package` to produce the wheel, standalone Linux CLI, Helm chart and signed checksums in `~/.local/share/obstackctl/release/current`.
-
-## Install published images
-
-Use a linux/amd64 Kubernetes cluster with Traefik, network policies, a default writable storage class and cert-manager with a working ClusterIssuer. Configure three DNS records for the ingress address, for example `observe.example.org`, `git.observe.example.org` and `ingest.observe.example.org`. Reserve 87 GiB of logical persistent volumes for the bundled configuration. External PostgreSQL reduces the in-cluster allocation. Actual disk use depends on retention and traffic.
-
-Acquire the publisher public key over your trusted distribution channel. Resolve the installer channel to an immutable digest and verify it before extracting the launcher.
-
-```sh
-ref="docker.io/obstackit/installer@$(skopeo inspect --format '{{.Digest}}' docker://docker.io/obstackit/installer:preview)"
-cosign verify --key ./publisher.pub --insecure-ignore-tlog=true "$ref"
-docker run --rm "$ref" > obstack-installer.tar.gz
-tar -xzf obstack-installer.tar.gz
-cd obstack-installer
-cp examples/public.toml install.toml
-# Set the cluster context, DNS name, issuer and administrator email in install.toml.
-./obstack public install.toml --license-key-file /private/obstack-license-key
-```
-
-The publisher uses a pinned key and detached signatures without a public transparency log. Public mode verifies the signed release and component digests before installation. It requests an `obstack-eagle` activation from Netter Licman and stores the resulting installation token in a namespace Secret. Mount permissions limit access to the Eagle workload. Each public Eagle process obtains and verifies its product- and installation-bound grant before opening the API or starting workers. It rechecks while running and terminates on denial, invalid signature or expiry. Each Bee node has its own activation. Public endpoint TLS uses the configured ClusterIssuer. Auth continues to authorize console and agent requests.
 
 ## Deployment and verification
 
