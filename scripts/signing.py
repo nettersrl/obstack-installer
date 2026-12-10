@@ -67,22 +67,39 @@ def publish_signed(images, args, auth):
 
     result = {}
     for key, tag in images.items():
-        subprocess.run(["docker", "push", tag], check=True)
-        raw = subprocess.check_output(
-            ["skopeo", "inspect", "--raw", "--authfile", auth, "docker://" + tag]
-        )
-        digest = "sha256:" + hashlib.sha256(raw).hexdigest()
-        manifest = json.loads(raw)
+        read = ["skopeo", "inspect", "--raw", "--authfile", auth, "docker://" + tag]
         local = subprocess.check_output(
             ["docker", "image", "inspect", "--format", "{{.Id}}", tag], text=True
         ).strip()
-        # Docker's containerd store reports the manifest ID; its classic store reports config ID.
+        existing = subprocess.run(read, capture_output=True, check=False)
+        if existing.returncode == 0:
+            raw = existing.stdout
+        else:
+            subprocess.run(["docker", "push", tag], check=True)
+            raw = subprocess.check_output(read)
+        digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+        manifest = json.loads(raw)
         if local not in {digest, manifest.get("config", {}).get("digest")}:
             raise RuntimeError(
-                f"Anonymous registry digest differs from the built image: {tag}"
+                f"Existing version tag differs from the built image: {tag}"
             )
         ref = tag.split(":")[0] + "@" + digest
-        sign(ref, args.signing_dir)
+        verified = subprocess.run(
+            [
+                "cosign",
+                "verify",
+                "--key",
+                args.signing_dir / "cosign.pub",
+                "--insecure-ignore-tlog=true",
+                ref,
+            ],
+            capture_output=True,
+            check=False,
+        )
+        if verified.returncode:
+            sign(ref, args.signing_dir)
+        else:
+            print("Verified existing signature:", ref, flush=True)
         result[key] = ref
     return result
 

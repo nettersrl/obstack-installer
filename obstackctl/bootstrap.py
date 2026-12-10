@@ -52,15 +52,12 @@ def wait_for(label, fn, seconds=180):
 
 def vault_setup(c, p, extra, email):
     tls = ssl.create_default_context(cafile=c.state / "ca.crt")
-    run(
-        [
-            *c.kn,
-            "wait",
-            "--for=jsonpath={.status.phase}=Running",
-            "pod/vault-0",
-            "--timeout=300s",
-        ]
-    )
+
+    def vault_running():
+        pod = c.get("pod", "vault-0")
+        return pod and pod["status"]["phase"] == "Running"
+
+    wait_for("OpenBao pod", vault_running, 300)
 
     def responding():
         test = subprocess.run(

@@ -2,6 +2,8 @@
 
 import gzip
 import hashlib
+import io
+import json
 import os
 import subprocess
 import tarfile
@@ -13,15 +15,27 @@ from signing import publish_signed
 
 def publish_installer(args, descriptor):
     root = Path(__file__).resolve().parents[1]
-    files = [root / p for p in ["README.md", "obstack", "pyproject.toml"]]
-    for folder in ["obstackctl", "scripts", "examples", "release", "docs"]:
-        files.extend(
-            p
-            for p in (root / folder).rglob("*")
-            if p.is_file()
-            and "__pycache__" not in p.parts
-            and not p.name.endswith(".pyc")
+    revision = json.loads(descriptor.read_text())["installer_revision"]
+    head = subprocess.check_output(
+        ["git", "-C", root, "rev-parse", "HEAD"], text=True
+    ).strip()
+    if revision != head:
+        raise RuntimeError(
+            "Installer source advanced during publication. Rerun release to publish the complete snapshot."
         )
+    allowed = [
+        "README.md",
+        "obstack",
+        "pyproject.toml",
+        "obstackctl",
+        "scripts",
+        "examples",
+        "release",
+        "docs",
+    ]
+    source = subprocess.check_output(
+        ["git", "-C", root, "archive", revision, "--", *allowed]
+    )
     with tempfile.TemporaryDirectory() as work:
         tmp = Path(work)
         bundle = tmp / "obstack-installer.tar.gz"
@@ -30,14 +44,16 @@ def publish_installer(args, descriptor):
             gzip.GzipFile(fileobj=file, mode="wb", mtime=0, filename="") as zipped,
             tarfile.open(fileobj=zipped, mode="w|") as archive,
         ):
-            for path in sorted(files):
-                relative = path.relative_to(root)
-                if relative.as_posix() in (
-                    "obstackctl/assets/public-release.json",
-                    "obstackctl/assets/public-release.json.sig",
-                ):
-                    continue
-                add(archive, path, relative)
+            with tarfile.open(fileobj=io.BytesIO(source)) as snapshot:
+                for member in snapshot:
+                    if not member.isfile() or member.name in (
+                        "obstackctl/assets/public-release.json",
+                        "obstackctl/assets/public-release.json.sig",
+                    ):
+                        continue
+                    data = snapshot.extractfile(member)
+                    member.name = "obstack-installer/" + member.name
+                    archive.addfile(member, data)
             for ext in ("", ".sig"):
                 add(
                     archive,
