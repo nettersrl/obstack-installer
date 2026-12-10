@@ -1,5 +1,7 @@
+import re
+
 from .bootstrap import API, wait_for
-from .cluster import save
+from .cluster import run, save
 
 
 def publish(c, api, repo):
@@ -49,11 +51,6 @@ def publish(c, api, repo):
         )
         # These optional blueprints assume an operator-installed proxy access-log feed.
         if script["slug"] in {"console-proxy-errors", "console-proxy-log-availability"}:
-            if current and current["enabled"]:
-                api.call(
-                    "/api/script-deployments/" + current["id"] + "/enabled",
-                    {"enabled": False},
-                )
             continue
         if not current or current["version_id"] != version["id"]:
             current = api.call(
@@ -109,15 +106,38 @@ def publish(c, api, repo):
         pipe = next(x for x in pipelines if x["name"] == "main")
         if pipe["publication_status"] == "uncertain":
             raise RuntimeError("Inspect the pending Git publication before resuming")
-        return (
-            pipe["status"] == "live"
-            and pipe["publication_status"] == "succeeded"
-            and any(
-                not i["retired_at"]
-                and i["active_lua_rev"] == pipe["expected_lua_rev"]
-                and i["active_vrl_rev"] == pipe["expected_vrl_rev"]
-                for i in pipe["instances"]
-            )
+        pod = c.get("pod", "eagle-pipeline-0")
+        if (
+            not pod
+            or pipe["status"] != "live"
+            or pipe["publication_status"] != "succeeded"
+        ):
+            return False
+        if not any(
+            i["id"] == pod["metadata"]["uid"]
+            and not i["retired_at"]
+            and i["active_lua_rev"] == pipe["expected_lua_rev"]
+            and i["active_vrl_rev"] == pipe["expected_vrl_rev"]
+            for i in pipe["instances"]
+        ):
+            return False
+        # A previous (empty) publication may still be live when a new trigger is enabled.
+        # Read the rules mounted by the same Vector instance and match its reported revision.
+        source = run(
+            [
+                *c.kn,
+                "exec",
+                "pod/eagle-pipeline-0",
+                "-c",
+                "trigger-vector",
+                "--",
+                "cat",
+                "/live/rules/rules.lua",
+            ]
+        )
+        source = re.sub(r"\\(\d{3})", lambda m: chr(int(m.group(1))), source)
+        return 'rev="' + pipe["expected_lua_rev"] + '"' in source and all(
+            'id="' + trigger + '"' in source for trigger in mapping["ingest-acceptance"]
         )
 
     wait_for("active Vector rules", live, 180)
