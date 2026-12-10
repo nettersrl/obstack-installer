@@ -4,6 +4,7 @@ import argparse
 import os
 import subprocess
 from types import SimpleNamespace
+
 from obstackctl.cluster import Cluster
 from obstackctl.foundation import certificates
 from obstackctl.settings import load_config
@@ -44,6 +45,7 @@ if subprocess.run(
     ["certutil", "-L", "-d", f"sql:{d}", "-n", "Obstack test CA"],
     stdout=subprocess.DEVNULL,
     stderr=subprocess.DEVNULL,
+    check=False,
 ).returncode:
     subprocess.run(
         [

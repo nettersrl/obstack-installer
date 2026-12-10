@@ -6,8 +6,8 @@ import json
 import re
 import shlex
 import subprocess
-from pathlib import Path
 from types import SimpleNamespace
+
 from obstackctl.bootstrap import wait_for
 from obstackctl.catalog import public_api
 from obstackctl.cluster import Cluster, save

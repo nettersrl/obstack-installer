@@ -8,6 +8,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
 from .cluster import ASSETS, run, save
 from .foundation import app_secret
 
@@ -67,6 +68,7 @@ def vault_setup(c, p, extra, email):
             capture_output=True,
             text=True,
             timeout=15,
+            check=False,
         )
         if test.returncode in (0, 2):
             try:

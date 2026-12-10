@@ -1,8 +1,9 @@
 """Maintainer tool: refresh the application resources from a pinned Eagle checkout."""
 
 import argparse
-from pathlib import Path
 import subprocess
+from pathlib import Path
+
 import yaml
 
 root = Path(__file__).resolve().parents[1]

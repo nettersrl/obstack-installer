@@ -1,15 +1,16 @@
 """Cold backup and isolated restore for a single-node k3s local-path installation."""
 
-from contextlib import contextmanager
 import fcntl
 import json
-from pathlib import Path
 import secrets
 import subprocess
 import tarfile
 import tempfile
-from .cluster import run, save
+from contextlib import contextmanager
+from pathlib import Path
+
 from .bootstrap import wait_for
+from .cluster import run, save
 
 
 def volumes(c):
@@ -54,7 +55,7 @@ def paused(c):
                 run([*c.kn, "scale", kind + "/" + name, "--replicas=0"])
             targets = {r.split("/")[1] for r, n in previous}
 
-            def stopped():
+            def stopped(targets=targets):
                 pods = json.loads(run([*c.kn, "get", "pods", "-o", "json"]))["items"]
                 return not any(
                     p["metadata"]["labels"].get("app") in targets for p in pods
@@ -106,8 +107,37 @@ def pack(path, dest, key, privileged):
         crypt(key, plain, dest, True)
 
 
+def require_local_node(c):
+    uid = run(
+        [
+            "sudo",
+            "-n",
+            "k3s",
+            "kubectl",
+            "get",
+            "ns",
+            "kube-system",
+            "-o",
+            "jsonpath={.metadata.uid}",
+        ]
+    )
+    nodes = json.loads(run([*c.k, "get", "nodes", "-o", "json"]))["items"]
+    if uid != c.uid or len(nodes) != 1:
+        raise ValueError(
+            "Physical volume recovery requires this host's single-node k3s context"
+        )
+
+
+def digest(path):
+    import hashlib
+
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
 def backup(c, dest):
-    if c.external:
+    require_local_node(c)
+    if c.external or (c.get("ns", c.ns) and not c.get("statefulset", "postgres")):
         raise ValueError(
             "Use the provider's coordinated backup for external dependencies"
         )
@@ -132,20 +162,21 @@ def backup(c, dest):
         finally:
             # Vault starts sealed after a deliberate cold stop.
             unseal(c)
-    save(
-        dest / "backup.json",
-        {
-            "format": 1,
-            "origin": [c.domain, c.port],
-            "source": c.ns,
-            "claims": {k: v["size"] for k, v in claims.items()},
-        },
-    )
+    manifest = {
+        "format": 2,
+        "origin": [c.domain, c.port],
+        "source": c.ns,
+        "claims": {k: v["size"] for k, v in claims.items()},
+        "sha256": {file.name: digest(file) for file in dest.glob("*.gpg")},
+    }
+    save(dest / "backup.json", manifest)
+    crypt(key, dest / "backup.json", dest / "manifest.gpg", True)
     print("Encrypted backup:", dest, "Recovery key:", key, flush=True)
 
 
 def unseal(c):
     import ssl
+
     from .bootstrap import API
 
     wait_for(
@@ -162,6 +193,7 @@ def unseal(c):
             [*c.kn, "exec", "vault-0", "--", "bao", "status", "-format=json"],
             capture_output=True,
             timeout=15,
+            check=False,
         )
         return r.returncode in (0, 2) and b'"sealed"' in r.stdout
 
@@ -192,9 +224,10 @@ def unpack(src, target, key, privileged):
                     or ".." in Path(m.name).parts
                 ):
                     raise ValueError("Unexpected path or device in backup")
-                if m.issym() or m.islnk():
-                    if Path(m.linkname).is_absolute() or ".." in Path(m.linkname).parts:
-                        raise ValueError("Backup includes an external link")
+                if (m.issym() or m.islnk()) and (
+                    Path(m.linkname).is_absolute() or ".." in Path(m.linkname).parts
+                ):
+                    raise ValueError("Backup includes an external link")
         with plain.open("rb") as f:
             subprocess.run(
                 [
@@ -214,8 +247,12 @@ def unpack(src, target, key, privileged):
 def restore(c, src, key):
     src = Path(src).resolve()
     key = Path(key).resolve()
-    data = json.loads((src / "backup.json").read_text())
-    if data["format"] != 1 or data["origin"] != [c.domain, c.port]:
+    require_local_node(c)
+    with tempfile.TemporaryDirectory() as work:
+        manifest = Path(work) / "backup.json"
+        crypt(key, src / "manifest.gpg", manifest, False)
+        data = json.loads(manifest.read_text())
+    if data["format"] != 2 or data["origin"] != [c.domain, c.port]:
         raise ValueError("Restore requires the original application origin")
     if c.get("namespace", c.ns) or c.state.exists():
         raise ValueError(
@@ -228,8 +265,13 @@ def restore(c, src, key):
         re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) for name in claims
     ):
         raise ValueError("Invalid backup claim names")
-    if {p.stem for p in src.glob("*.gpg")} != set(claims) | {"operator"}:
+    if {p.stem for p in src.glob("*.gpg")} != set(claims) | {"operator", "manifest"}:
         raise ValueError("Incomplete backup")
+    if set(data["sha256"]) != {name + ".gpg" for name in set(claims) | {"operator"}}:
+        raise ValueError("Incomplete volume checksums")
+    for filename, checksum in data["sha256"].items():
+        if digest(src / filename) != checksum:
+            raise ValueError("Backup file checksum mismatch: " + filename)
     c.initialize()
     original = (c.state / "installation.json").read_bytes()
     unpack(src / "operator.gpg", c.state, key, False)

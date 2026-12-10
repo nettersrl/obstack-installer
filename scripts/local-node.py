@@ -1,8 +1,9 @@
 """A local image import belongs only to the same single-node k3s cluster."""
 
 import json
-from types import SimpleNamespace
 import sys
+from types import SimpleNamespace
+
 from obstackctl.cluster import Cluster, run
 from obstackctl.settings import load_config
 

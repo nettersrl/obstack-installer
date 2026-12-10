@@ -6,6 +6,7 @@ import subprocess
 from types import SimpleNamespace
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
 from obstackctl.catalog import public_api
 from obstackctl.cluster import Cluster
 from obstackctl.settings import load_config
@@ -59,6 +60,7 @@ for c, own, other in zip(clusters, apis, reversed(apis)):
         result = subprocess.run(
             [*check, 'timeout 3 bash -c "</dev/tcp/$1" _ "$1"', "_", endpoint],
             capture_output=True,
+            check=False,
         )
         if result.returncode != 124 and not (
             result.returncode == 1 and b"Connection refused" in result.stderr

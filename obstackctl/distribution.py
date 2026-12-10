@@ -2,11 +2,12 @@
 
 import hashlib
 import json
-from pathlib import Path
 import re
 import ssl
 import subprocess
-from urllib.request import build_opener, HTTPSHandler, HTTPRedirectHandler, Request
+from pathlib import Path
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
+
 from .cluster import ASSETS, save
 
 COMPONENTS = {
@@ -53,7 +54,7 @@ def read_release(path, mode):
     ):
         raise ValueError("Incomplete release or wrong platform or deployment mode")
     pattern = (
-        r"docker\.io/obstackit/[a-z0-9-]+@sha256:[a-f0-9]{64}"
+        r"docker\.io/[a-z0-9][a-z0-9_-]+/[a-z0-9-]+@sha256:[a-f0-9]{64}"
         if mode == "public"
         else r"localhost/obstack-dev/[a-z0-9-]+:local-[a-f0-9]{12}-[a-f0-9]{10}"
     )

@@ -5,14 +5,15 @@ import hashlib
 import io
 import json
 import os
-from pathlib import Path
 import secrets
 import shutil
 import ssl
 import subprocess
 import tarfile
 import tempfile
+from pathlib import Path
 from urllib.request import Request, urlopen
+
 from .bootstrap import API, wait_for
 from .cluster import ASSETS, run, save
 from .foundation import app_secret
@@ -230,7 +231,7 @@ def reconcile(c, p, extra, tenant):
             api.call(path + "/credential", {"username": user, "token": token}, "PUT")
         api.call(path + "/sync", {})
 
-        def synced():
+        def synced(path=path, name=name):
             current = api.call(path)
             if current.get("sync_error") and not current.get("sync_requested_at"):
                 raise RuntimeError(

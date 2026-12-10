@@ -1,21 +1,23 @@
 """Use an authorized synthetic producer and query all three signals through Eagle."""
 
 import base64
-from datetime import datetime, timezone, timedelta
 import hashlib
 import json
 import os
 import struct
 import time
 import uuid
+from datetime import UTC, datetime, timedelta
 from urllib.request import Request, urlopen
+
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import (
     Encoding,
-    PublicFormat,
-    PrivateFormat,
     NoEncryption,
+    PrivateFormat,
+    PublicFormat,
 )
+
 from .bootstrap import API, wait_for
 from .catalog import public_api
 from .cluster import save
@@ -214,11 +216,11 @@ def verify(c):
     receipt = {
         "marker": marker,
         "trace_id": trace.hex(),
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "host_id": host.id,
         "tenant": tenant,
     }
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for signal in ["traces", "metrics", "logs"]:
         host.upload(signal, signal_body(signal, marker, trace))
         print("Signed upload acknowledged:", signal, flush=True)
@@ -229,7 +231,7 @@ def verify(c):
             {
                 "query": expr,
                 "from": (now - timedelta(minutes=2)).isoformat(),
-                "to": datetime.now(timezone.utc).isoformat(),
+                "to": datetime.now(UTC).isoformat(),
                 "step_secs": 1,
             },
         )
@@ -250,7 +252,11 @@ def verify(c):
         ("logs", '{service_name="obstack-install-canary"}', marker),
     ]:
         wait_for(
-            signal + " readback", lambda: value in json.dumps(query(signal, expr)), 120
+            signal + " readback",
+            lambda value=value, signal=signal, expr=expr: (
+                value in json.dumps(query(signal, expr))
+            ),
+            120,
         )
         print("Eagle readback verified:", signal, flush=True)
     scripts = api.call("/api/scripts")
@@ -282,7 +288,7 @@ def verify(c):
 
 
 def verify_restored(c, p):
-    from datetime import datetime, timezone, timedelta
+    from datetime import datetime, timedelta
 
     old = json.loads((c.state / "verification.json").read_text())
     user = json.loads((c.state / "tenant.json").read_text())["email"]
@@ -301,7 +307,7 @@ def verify_restored(c, p):
             datetime.fromisoformat(old["created_at"])
             if "created_at" in old
             else datetime.fromtimestamp(
-                (c.state / "verification.json").stat().st_mtime, timezone.utc
+                (c.state / "verification.json").stat().st_mtime, UTC
             )
         )
         queued = api.call(

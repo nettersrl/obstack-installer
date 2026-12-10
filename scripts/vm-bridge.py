@@ -1,13 +1,14 @@
 """Private TLS bridge for a disposable VM reaching a workstation-only trial."""
 
+import getpass
 import http.client
-from http.server import BaseHTTPRequestHandler
 import json
 import os
-from pathlib import Path
 import socketserver
 import ssl
 import sys
+from http.server import BaseHTTPRequestHandler
+from pathlib import Path
 
 state = Path(sys.argv[1])
 socket_path = Path(sys.argv[2])
@@ -68,6 +69,8 @@ class Server(socketserver.ThreadingUnixStreamServer):
 
 
 os.umask(0o077)
+if socket_path.is_socket() and socket_path.owner() == getpass.getuser():
+    socket_path.unlink()
 with Server(str(socket_path), Handler) as server:
     server.socket = server_tls.wrap_socket(server.socket, server_side=True)
     server.serve_forever()

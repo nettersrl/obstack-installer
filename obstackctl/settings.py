@@ -1,8 +1,8 @@
 """Non-secret installer inputs. Providers hand credentials to the CLI by reference."""
 
 import json
-from pathlib import Path
 import tomllib
+from pathlib import Path
 from urllib.parse import urlparse
 
 

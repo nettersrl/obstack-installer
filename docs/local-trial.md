@@ -10,3 +10,5 @@ The trial runs on a single linux/amd64 k3s node, version v1.37.3+k3s1, using Tra
 | Console | Firefox signed in using the dedicated CA/client identity. Its session survived a full refresh on the logs page, with certificate validation enabled. |
 | Recovery | A cold encrypted backup of `obstack-test` restored into new PVCs in `obstack-restored`. Through that namespace's APIs the verifier retrieved the original tenant, successful run, trace and incident. The primary returned to service. |
 | Real host enrollment | A disposable Ubuntu 26.04 VM, x86-64 kernel 7.0.0-43-generic, enrolled its actual Eagle Infra Agent. Auth approved the fingerprint reported over SSH and issued a Bee producer credential. |
+
+Eagle's public API image at `sha256:4198885128437161f3178190fa83959810d56bfd438cf088e5113c8fd745a464` reported `licman=true` and refused to start with a missing installation token. Docker Hub served the image anonymously and Cosign verified its signature with the installer publisher key. The local Eagle binary reported `licman=false`.

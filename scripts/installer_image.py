@@ -3,10 +3,11 @@
 import gzip
 import hashlib
 import os
-from pathlib import Path
 import subprocess
 import tarfile
 import tempfile
+from pathlib import Path
+
 from signing import publish_signed
 
 

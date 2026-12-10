@@ -2,17 +2,17 @@
 """Build and publish Obstack from committed source on the operator's Docker host."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # Helm key, Docker Hub repository, source checkout, Dockerfile, build context
@@ -108,14 +108,18 @@ def once(args):
                 ["git", "-C", dest, "checkout", "-q", "--detach", commits[repo]],
                 check=True,
             )
-        installer_revision=output(["git","-C",ROOT,"rev-parse","HEAD"]) if (ROOT/".git").exists() else "archive"
+        installer_revision = (
+            output(["git", "-C", ROOT, "rev-parse", "HEAD"])
+            if (ROOT / ".git").exists()
+            else "archive"
+        )
         if args.watch and args.output.is_file():
             last = json.loads(args.output.read_text())
             if (
                 last.get("mode") == args.mode
                 and last.get("sources") == commits
-                and last.get("installer_revision")==installer_revision
-                and (args.mode=="local" or Path(str(args.output)+".sig").exists())
+                and last.get("installer_revision") == installer_revision
+                and (args.mode == "local" or Path(str(args.output) + ".sig").exists())
                 and last.get("recipe") == recipe_id()
             ):
                 return
@@ -137,6 +141,7 @@ def once(args):
                     ["docker", "image", "inspect", "--format", "{{.Id}}", ref],
                     text=True,
                     capture_output=True,
+                    check=False,
                 )
                 if inspect.returncode == 0 and inspect.stdout.strip() == known["id"]:
                     return key, ref
@@ -210,6 +215,7 @@ def once(args):
                         cmd + (["run"] if key == "bee" else []),
                         capture_output=True,
                         timeout=30,
+                        check=False,
                     )
                     if (
                         failure.returncode == 0
@@ -265,12 +271,12 @@ def once(args):
             "platform": "linux/amd64",
             "sources": commits,
             "recipe": recipe,
-            "installer_revision":installer_revision,
+            "installer_revision": installer_revision,
             "images": images,
         }
         if public:
-            from signing import sign_release
             from installer_image import publish_installer
+            from signing import sign_release
 
             with tempfile.TemporaryDirectory(dir=args.output.parent) as stage:
                 descriptor = Path(stage) / "public-release.json"

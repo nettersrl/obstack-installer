@@ -2,8 +2,9 @@
 
 import argparse
 import json
-from pathlib import Path
 import subprocess
+from pathlib import Path
+
 import yaml
 
 parser = argparse.ArgumentParser()
@@ -18,7 +19,9 @@ yaml_docs = subprocess.check_output(
         args.helm,
         "template",
         "obstack",
-        str(chart), "-f", str(args.release),
+        str(chart),
+        "-f",
+        str(args.release),
         "--set",
         "phase=4,gitServiceIP=10.43.0.2,tenant=00000000-0000-4000-8000-000000000001",
     ]

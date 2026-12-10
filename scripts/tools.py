@@ -2,13 +2,13 @@
 
 import hashlib
 import os
-from pathlib import Path
 import platform
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+from pathlib import Path
 
 TOOLS = {
     "helm": (

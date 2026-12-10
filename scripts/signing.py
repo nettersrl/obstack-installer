@@ -2,11 +2,11 @@
 
 import json
 import os
-from pathlib import Path
 import secrets
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 
 def check_key(folder):
@@ -68,13 +68,19 @@ def publish_signed(images, args, auth):
     result = {}
     for key, tag in images.items():
         subprocess.run(["docker", "push", tag], check=True)
-        raw=subprocess.check_output(["skopeo","inspect","--raw","--authfile",auth,"docker://"+tag])
-        digest="sha256:"+hashlib.sha256(raw).hexdigest()
-        manifest=json.loads(raw)
-        local=subprocess.check_output(["docker","image","inspect","--format","{{.Id}}",tag],text=True).strip()
+        raw = subprocess.check_output(
+            ["skopeo", "inspect", "--raw", "--authfile", auth, "docker://" + tag]
+        )
+        digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+        manifest = json.loads(raw)
+        local = subprocess.check_output(
+            ["docker", "image", "inspect", "--format", "{{.Id}}", tag], text=True
+        ).strip()
         # Docker's containerd store reports the manifest ID; its classic store reports config ID.
-        if local not in {digest,manifest.get("config",{}).get("digest")}:
-            raise RuntimeError(f"Anonymous registry digest differs from the built image: {tag}")
+        if local not in {digest, manifest.get("config", {}).get("digest")}:
+            raise RuntimeError(
+                f"Anonymous registry digest differs from the built image: {tag}"
+            )
         ref = tag.split(":")[0] + "@" + digest
         sign(ref, args.signing_dir)
         result[key] = ref

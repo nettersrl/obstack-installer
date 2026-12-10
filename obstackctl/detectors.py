@@ -26,7 +26,7 @@ def publish(c, api, repo):
             continue
         path = "/api/scripts/" + script["id"]
 
-        def built():
+        def built(path=path, script=script):
             versions = api.call(path + "/versions")
             if versions and versions[0]["build_status"] == "failed":
                 raise RuntimeError(
@@ -85,7 +85,8 @@ def publish(c, api, repo):
         set(data.get("source_ids", [])).union(*mapping.values())
     )
     if not service or data != service["data"]:
-        import hashlib, json
+        import hashlib
+        import json
 
         sre.headers["Idempotency-Key"] = hashlib.sha256(
             json.dumps(data, sort_keys=True).encode()

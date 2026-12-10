@@ -2,8 +2,9 @@
 
 import json
 import os
-from pathlib import Path
 import secrets
+from pathlib import Path
+
 from obstackctl.cluster import run, save
 
 os.umask(0o077)

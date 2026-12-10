@@ -3,8 +3,8 @@
 import base64
 import json
 import os
-from pathlib import Path
 import secrets
+from pathlib import Path
 
 os.umask(0o077)
 folder = Path("/etc/obstackctl-host")

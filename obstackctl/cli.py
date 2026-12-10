@@ -2,8 +2,9 @@ import argparse
 import json
 import os
 import re
+
 from .cluster import Cluster, run
-from .foundation import provision, app_secret
+from .foundation import app_secret, provision
 
 
 def main():
@@ -45,7 +46,7 @@ def main():
         parser.error("Invalid namespace, domain, or port")
     os.umask(0o077)
     c = Cluster(args)
-    if args.command in ("plan","install","restore"):
+    if args.command in ("plan", "install", "restore"):
         c.preflight()
     if args.command == "plan":
         print(
@@ -72,7 +73,7 @@ def main():
         if not args.archive:
             parser.error("backup requires --archive")
         return backup(c, args.archive)
-    from .distribution import read_release, license_setup
+    from .distribution import license_setup, read_release
 
     images = read_release(args.release, args.mode)
     c.values.update(images=images, mode=args.mode)

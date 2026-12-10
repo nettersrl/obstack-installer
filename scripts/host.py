@@ -1,11 +1,12 @@
 """Install Bee and its node-local relay on a dedicated, SSH-accessible managed host."""
 
 import argparse
-from pathlib import Path
 import re
 import shlex
 import subprocess
 import sys
+from pathlib import Path
+
 from obstackctl.cluster import ASSETS
 from obstackctl.distribution import read_release
 
@@ -54,11 +55,17 @@ def install_file(src, target, mode="0600"):
 
 folder = "/etc/obstackctl-host"
 remote(f"sudo install -d -m 700 {folder}; command -v docker >/dev/null")
-if subprocess.run([*ssh, "command -v eagle-infra-agent >/dev/null"]).returncode:
+if subprocess.run(
+    [*ssh, "command -v eagle-infra-agent >/dev/null"], check=False
+).returncode:
     if not a.agent_package:
         p.error("Supply --agent-package for a host without Eagle Infra Agent")
     install_file(a.agent_package, folder + "/agent.deb")
     remote(f"sudo apt-get install -y {folder}/agent.deb")
+if a.mode == "local":
+    from local_host import connect
+
+    connect(a.config, ssh)
 subprocess.run(
     [
         sys.executable,
@@ -84,7 +91,9 @@ for name in ["configure.py", "run-docker.sh", "preflight.sh"]:
 remote(f"sudo python3 {folder}/configure.py")
 if (
     a.mode == "public"
-    and subprocess.run([*ssh, "sudo test -s /etc/obstack-bee/license.json"]).returncode
+    and subprocess.run(
+        [*ssh, "sudo test -s /etc/obstack-bee/license.json"], check=False
+    ).returncode
 ):
     key = a.node_license_key_file
     if not key or not re.fullmatch(r"/[A-Za-z0-9_./-]+", key):
@@ -110,6 +119,7 @@ status = subprocess.run(
     ],
     capture_output=True,
     text=True,
+    check=False,
 )
 if status.returncode == 0:
     if status.stdout.strip() != "relay":
