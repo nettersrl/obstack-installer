@@ -233,20 +233,31 @@ class Cluster:
 
     @contextlib.contextmanager
     def forward(self, resource, port):
-        proc = subprocess.Popen(
-            [*self.kn, "port-forward", "--address=127.0.0.1", resource, f":{port}"],
-            stdout=subprocess.PIPE,
-            text=True,
-        )
-        try:
-            line = proc.stdout.readline()
-            match = re.search(r"127\.0\.0\.1:(\d+)", line)
-            if not match:
-                raise RuntimeError(f"Cannot forward {resource}")
-            yield f"127.0.0.1:{match.group(1)}"
-        finally:
-            proc.terminate()
-            proc.wait(timeout=10)
+        from collections import deque
+        from threading import Thread
+
+        with tempfile.TemporaryFile(mode="w+") as diagnostic:
+            proc = subprocess.Popen(
+                [*self.kn, "port-forward", "--address=127.0.0.1", resource, f":{port}"],
+                stdout=subprocess.PIPE,
+                stderr=diagnostic,
+                text=True,
+            )
+            try:
+                line = proc.stdout.readline()
+                match = re.search(r"127\.0\.0\.1:(\d+)", line)
+                if not match:
+                    diagnostic.seek(0)
+                    raise RuntimeError(
+                        f"Cannot forward {resource}: {diagnostic.read(400).strip()}"
+                    )
+                drain = Thread(target=deque, args=(proc.stdout, 0), daemon=True)
+                drain.start()
+                yield f"127.0.0.1:{match.group(1)}"
+            finally:
+                proc.terminate()
+                proc.wait(timeout=10)
+                proc.stdout.close()
 
     def wait(self, name):
         run([*self.kn, "rollout", "status", name, "--timeout=300s"])

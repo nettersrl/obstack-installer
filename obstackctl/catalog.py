@@ -147,11 +147,20 @@ def public_api(c, p):
     tls.load_cert_chain(c.state / "workstation.crt", c.state / "workstation.key")
     api = API(f"https://{c.domain}:{c.port}", tls)
     email = json.loads((c.state / "tenant.json").read_text())["email"]
-    api.headers["Authorization"] = (
-        "Bearer "
-        + api.call("/api/auth/login", {"email": email, "password": p["admin"]})[
-            "access_token"
-        ]
+
+    def login():
+        try:
+            return api.call(
+                "/api/auth/login", {"email": email, "password": p["admin"]}
+            )["access_token"]
+        except RuntimeError as err:
+            # Traefik can accept a new route before all backend endpoints are ready.
+            if getattr(err.__cause__, "code", None) in (404, 502, 503, 504):
+                return None
+            raise
+
+    api.headers["Authorization"] = "Bearer " + wait_for(
+        "console login through ingress", login, 180
     )
     return api
 

@@ -44,7 +44,7 @@ def wait_for(label, fn, seconds=180):
             value = fn()
             if value:
                 return value
-        except (URLError, ConnectionError):
+        except (URLError, ConnectionError, TimeoutError):
             pass
         time.sleep(2)
     raise RuntimeError(f"Timed out waiting for {label}")

@@ -26,7 +26,10 @@ yaml_docs = subprocess.check_output(
         "phase=4,gitServiceIP=10.43.0.2,tenant=00000000-0000-4000-8000-000000000001",
     ]
 )
-images = set()
+release = json.loads(args.release.read_text())
+if release["mode"] != "local":
+    raise ValueError("This k3s export is for the local developer bundle")
+images = {release["images"]["bee"]}
 for doc in yaml.safe_load_all(yaml_docs):
     if not doc or doc["kind"] not in ["Deployment", "StatefulSet", "Job"]:
         continue
@@ -35,7 +38,11 @@ for doc in yaml.safe_load_all(yaml_docs):
         image = item["image"]
         if "/" not in image:
             image = "docker.io/library/" + image
-        elif "." not in image.split("/")[0]:
+        elif (
+            image.split("/")[0] != "localhost"
+            and "." not in image.split("/")[0]
+            and ":" not in image.split("/")[0]
+        ):
             image = "docker.io/" + image
         images.add(image)
 ctr = ["sudo", "-n", "k3s", "ctr", "images"]
