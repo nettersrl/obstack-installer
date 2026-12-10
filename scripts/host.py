@@ -128,6 +128,18 @@ if status.returncode == 0:
 remote(
     f"sudo docker run -d --name obstack-node-vector --label obstackctl.role=relay --restart unless-stopped --network host -v {folder}/vector.yaml:/etc/vector/vector.yaml:ro -v /var/lib/eagle-infra-agent/producers/bee.token:/etc/relay/token:ro {vector} --config /etc/vector/vector.yaml"
 )
+# A name collision must never stop someone else's existing workload.
+probe = subprocess.run(
+    [
+        *ssh,
+        "sudo docker inspect --format '{{range .Mounts}}{{println .Source}}{{end}}' obstackctl-bee",
+    ],
+    capture_output=True,
+    text=True,
+    check=False,
+)
+if probe.returncode == 0 and folder + "/bee.yaml" not in probe.stdout.splitlines():
+    raise ValueError("Existing obstackctl-bee container is outside this installation")
 remote(
     f"sudo {folder}/run-docker.sh --image {shlex.quote(image)} --name obstackctl-bee --config {folder}/bee.yaml"
 )
