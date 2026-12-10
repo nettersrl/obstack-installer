@@ -5,6 +5,5 @@ gitServiceIP: ""
 tenant: ""
 expose: true
 images: {}
-licenseInstallation: ""
 mode: local
 issuer: ""

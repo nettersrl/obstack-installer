@@ -18,8 +18,8 @@ spec:
       automountServiceAccountToken: false
       containers:
       - env:
-{{- if .Values.licenseInstallation }}
-        - {name: EAGLE_LICENSE_INSTALLATION_ID, value: {{ .Values.licenseInstallation | quote }}}
+{{- if eq .Values.mode "public" }}
+        - {name: EAGLE_REPLICA_ID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}
 {{- end }}
         - name: OBSTACK_HISTORY_PIPER_URL
           value: http://piper:8080
@@ -168,7 +168,7 @@ spec:
             port: api
           periodSeconds: 5
         volumeMounts:
-{{- if .Values.licenseInstallation }}
+{{- if eq .Values.mode "public" }}
         - {mountPath: /run/eagle-license, name: license, readOnly: true}
 {{- end }}
         - mountPath: /var/cache/eagle/git
@@ -190,7 +190,7 @@ spec:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 120
       volumes:
-{{- if .Values.licenseInstallation }}
+{{- if eq .Values.mode "public" }}
       - {name: license, secret: {secretName: eagle-license, defaultMode: 288}}
 {{- end }}
       - name: git

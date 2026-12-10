@@ -1,14 +1,11 @@
 """Resolve a complete local or publisher-signed release before touching Kubernetes."""
 
-import hashlib
 import json
 import re
-import ssl
 import subprocess
 from pathlib import Path
-from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
 
-from .cluster import ASSETS, save
+from .cluster import ASSETS
 
 COMPONENTS = {
     "bee",
@@ -23,11 +20,6 @@ COMPONENTS = {
     "publisher",
     "triggers",
 }
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, *_args):
-        return None
 
 
 def read_release(path, mode):
@@ -78,44 +70,17 @@ def read_release(path, mode):
 
 
 def license_setup(c, key_path):
-    uid = c.get("namespace", c.ns)["metadata"]["uid"]
-    installation = hashlib.sha256(f"obstack-eagle:{c.uid}:{uid}".encode()).hexdigest()
-    c.values["licenseInstallation"] = installation
-    token_file = c.state / "eagle-license.json"
-    if token_file.exists():
-        session = json.loads(token_file.read_text())
-        if session["installation_id"] != installation:
-            raise ValueError("Activate a new Eagle license for this namespace")
-    else:
-        if (
-            not key_path
-            or not Path(key_path).is_file()
-            or Path(key_path).stat().st_mode & 0o077
-        ):
-            raise ValueError(
-                "Public mode requires a private --license-key-file for first activation"
-            )
-        req = Request(
-            "https://licman-saas.netter.io/api/v1/installations/activate",
-            data=json.dumps(
-                {
-                    "product": "obstack-eagle",
-                    "installation_id": installation,
-                    "name": c.ns,
-                }
-            ).encode(),
-            headers={
-                "Authorization": "Bearer " + Path(key_path).read_text().strip(),
-                "Content-Type": "application/json",
-            },
+    if key_path is None:
+        secret = c.get("secret", "eagle-license") or {}
+        if secret.get("data", {}).get("license-key"):
+            return
+        raise ValueError("Supply the private --license-key-file for this installation")
+    path = Path(key_path)
+    if not path.is_file() or path.stat().st_mode & 0o077:
+        raise ValueError(
+            "The Eagle license key file must be accessible only to its owner"
         )
-        tls = ssl.create_default_context(cafile="/etc/ssl/certs/ca-certificates.crt")
-        with build_opener(NoRedirect(), HTTPSHandler(context=tls)).open(
-            req, timeout=20
-        ) as res:
-            token = json.loads(res.read(16385))["installation_token"]
-        if not isinstance(token, str) or not token or len(token) > 8192:
-            raise ValueError("Malformed activation response")
-        session = {"installation_id": installation, "token": token}
-        save(token_file, session)
-    c.secret("eagle-license", {"installation-token": session["token"]})
+    key = path.read_text().strip()
+    if not key or len(key) > 4096:
+        raise ValueError("Invalid Eagle license key file")
+    c.secret("eagle-license", {"license-key": key})

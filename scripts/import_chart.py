@@ -189,17 +189,17 @@ for doc in docs:
     if name == "eagle-server" and kind == "Deployment":
         raw = raw.replace(
             "      - env:\n",
-            "      - env:\n{{- if .Values.licenseInstallation }}\n        - {name: EAGLE_LICENSE_INSTALLATION_ID, value: {{ .Values.licenseInstallation | quote }}}\n{{- end }}\n",
+            "      - env:\n{{- if eq .Values.mode \"public\" }}\n        - {name: EAGLE_REPLICA_ID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}\n{{- end }}\n",
             1,
         )
         raw = raw.replace(
             "        volumeMounts:\n",
-            "        volumeMounts:\n{{- if .Values.licenseInstallation }}\n        - {mountPath: /run/eagle-license, name: license, readOnly: true}\n{{- end }}\n",
+            "        volumeMounts:\n{{- if eq .Values.mode \"public\" }}\n        - {mountPath: /run/eagle-license, name: license, readOnly: true}\n{{- end }}\n",
             1,
         )
         raw = raw.replace(
             "      volumes:\n",
-            "      volumes:\n{{- if .Values.licenseInstallation }}\n      - {name: license, secret: {secretName: eagle-license, defaultMode: 288}}\n{{- end }}\n",
+            "      volumes:\n{{- if eq .Values.mode \"public\" }}\n      - {name: license, secret: {secretName: eagle-license, defaultMode: 288}}\n{{- end }}\n",
             1,
         )
     if phase:

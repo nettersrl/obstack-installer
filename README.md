@@ -16,7 +16,7 @@ cp examples/public.toml install.toml
 ./obstack public install.toml --license-key-file /private/obstack-license-key
 ```
 
-The publisher uses a pinned key and detached signatures without a public transparency log. Public mode verifies the signed release and component digests before installation. It requests an `obstack-eagle` activation from Netter Licman and stores the resulting installation token in a namespace Secret. Mount permissions limit access to the Eagle workload. Each public Eagle process obtains and verifies its product- and installation-bound grant before opening the API or starting workers. It rechecks while running and terminates on denial, invalid signature or expiry. Each Bee node has its own activation. Public endpoint TLS uses the configured ClusterIssuer. Auth continues to authorize console and agent requests.
+The publisher uses a pinned key and detached signatures without a public transparency log. Public mode verifies the signed release and component digests before installation. It stores the operator-supplied key in a namespace Secret mounted by the Eagle API. Each running API pod uses its Kubernetes UID to acquire its own signed Licman lease before listening. The Licman watchdog renews the lease while the replica is active and terminates the process on denial or expiry. After a pod stops, its reservation expires within 90 seconds. Each Bee node has its own activation. Public endpoint TLS uses the configured ClusterIssuer. Auth continues to authorize console and agent requests.
 
 ## Developer workstation
 
