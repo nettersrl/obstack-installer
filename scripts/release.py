@@ -60,6 +60,23 @@ def save(path, data):
     os.replace(f.name, path)
 
 
+def verify_licensing(component, image, public):
+    cmd = ["docker", "run", "--rm", "--network", "none", "--read-only", image]
+    info = json.loads(output([*cmd, "build-info"]))
+    if info.get("licman") is not public:
+        raise ValueError(f"{component} has the wrong compile-time Licman mode")
+    if not public:
+        return
+    args, expected = (
+        (["run", "--license", "/dev/null"], b"obstack-bee-license activate")
+        if component == "bee"
+        else ([], b"Eagle license required")
+    )
+    failed = subprocess.run([*cmd, *args], capture_output=True, timeout=30, check=False)
+    if failed.returncode == 0 or expected not in failed.stderr:
+        raise ValueError(f"{component} must refuse startup without Licman activation")
+
+
 def recipe_id():
     return hashlib.sha256(
         (ROOT / "release/gateway.Dockerfile").read_bytes() + b"obstack-release-v2"
@@ -182,49 +199,6 @@ def once(args):
                     stderr=subprocess.STDOUT,
                     check=True,
                 )
-            if key in ("api", "bee"):
-                info = json.loads(
-                    output(
-                        [
-                            "docker",
-                            "run",
-                            "--rm",
-                            "--network",
-                            "none",
-                            "--read-only",
-                            ref,
-                            "build-info",
-                        ]
-                    )
-                )
-                if info.get("licman") is not public:
-                    raise ValueError(
-                        f"{name} returned the wrong compile-time licensing mode"
-                    )
-                if public:
-                    cmd = [
-                        "docker",
-                        "run",
-                        "--rm",
-                        "--network",
-                        "none",
-                        "--read-only",
-                        ref,
-                    ]
-                    failure = subprocess.run(
-                        cmd
-                        + (["run", "--license", "/dev/null"] if key == "bee" else []),
-                        capture_output=True,
-                        timeout=30,
-                        check=False,
-                    )
-                    if (
-                        failure.returncode == 0
-                        or b"licen" not in failure.stderr.lower()
-                    ):
-                        raise ValueError(
-                            f"{name} must refuse startup without a license"
-                        )
             save(
                 memo,
                 {
@@ -239,6 +213,9 @@ def once(args):
             images.update(pool.map(build, IMAGES[:-1]))
         key, ref = build(IMAGES[-1])
         images[key] = ref
+        # Check the final image even when Docker reused a previously qualified build.
+        for key in ("api", "bee"):
+            verify_licensing(key, images[key], public)
         if public:
             from signing import publish_signed
 
