@@ -5,6 +5,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from obstackctl.cluster import ASSETS
@@ -58,9 +59,14 @@ remote(f"sudo install -d -m 700 {folder}; command -v docker >/dev/null")
 if subprocess.run(
     [*ssh, "command -v eagle-infra-agent >/dev/null"], check=False
 ).returncode:
-    if not a.agent_package:
-        p.error("Supply --agent-package for a host without Eagle Infra Agent")
-    install_file(a.agent_package, folder + "/agent.deb")
+    with tempfile.TemporaryDirectory() as temp:
+        package = a.agent_package
+        if not package:
+            from agent_package import fetch
+
+            package = Path(temp) / "agent.deb"
+            fetch(package)
+        install_file(package, folder + "/agent.deb")
     remote(f"sudo apt-get install -y {folder}/agent.deb")
 if a.mode == "local":
     from local_host import connect

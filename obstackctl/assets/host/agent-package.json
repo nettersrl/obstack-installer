@@ -1,0 +1,5 @@
+{
+  "version": "0.1.0-30",
+  "sha256": "e0c7dbce13451955bb9f7dab73d9a72a66a97e7d31be12816ae2de2351416f8b",
+  "image": "docker.io/obstackit/infra-agent@sha256:07f85e809a50b19f0091d614d6799bad07d5fff19ebed17e5de30591e7ce36ed"
+}

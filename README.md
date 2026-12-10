@@ -37,6 +37,8 @@ docker login --username obstackit
 
 A single run selects committed local main revisions. Watch mode fetches each origin/main and retries incomplete releases. It writes per-component logs in `~/.local/state/obstackctl-release/public`. The release builds the production Bee target with `BEE_LICENSE_FEATURE=licman` and Eagle with `EAGLE_LICENSE_FEATURE=licman`. The publisher runs both binaries to check their compiled features and requires both to refuse startup without licensing material. It pushes versioned images, checks anonymously fetched image manifests against the local builds, signs the digests with Cosign and verifies the signatures. The release descriptor binds component names, Git revisions and digests. The signed installer image carries that descriptor, signature, code and blueprints. The `preview` tag advances after the installer has a signed immutable digest. End users need read access to public Docker Hub only.
 
+The publisher can also run `./obstack package` to produce the wheel, standalone Linux CLI, Helm chart and signed checksums in `~/.local/share/obstackctl/release/current`.
+
 ## Install published images
 
 Use a linux/amd64 Kubernetes cluster with Traefik, network policies, a default writable storage class and cert-manager with a working ClusterIssuer. Configure three DNS records for the ingress address, for example `observe.example.org`, `git.observe.example.org` and `ingest.observe.example.org`. Reserve 87 GiB of logical persistent volumes for the bundled configuration. External PostgreSQL reduces the in-cluster allocation. Actual disk use depends on retention and traffic.
@@ -98,11 +100,10 @@ Use a dedicated Linux x86-64 node with Docker, cgroup v2, a supported kernel (7.
 
 ```sh
 ./obstack host install.toml ubuntu@monitor-01 \
-  --agent-package /path/to/eagle-infra-agent_amd64.deb \
   --node-license-key-file /private/bee-key-on-monitor-01
 ```
 
-The optional deb path is on the operator workstation and is needed when the monitored node lacks Eagle Infra Agent. The Bee license-key path is on the monitored node and is used only for initial activation. Public mode verifies and pulls the released Bee image by digest. Local mode uses `--mode local` and streams the workstation-built Bee image into the node's Docker daemon. The node must reach the console and ingest origins, including the workstation client-TLS bridge for the isolated local trial. The trial's VM connects through an SSH reverse tunnel to a private Unix socket. The workstation TLS key stays on the operator's machine.
+On a fresh node the launcher verifies and downloads the free Eagle Infra Agent package from its signed public Docker Hub image. Use `--agent-package /path/to/package.deb` to supply a local package. To publish an updated agent package from the release workstation, run `./obstack release-agent`, commit the generated package pin and run `./obstack release`. The publisher can also import the official package using `./obstack release-agent --package /path/to/package.deb`. The Bee license-key path is on the monitored node and is used only for initial activation. Public mode verifies and pulls the released Bee image by digest. Local mode uses `--mode local` and streams the workstation-built Bee image into the node's Docker daemon. The node must reach the console and ingest origins, including the workstation client-TLS bridge for the isolated local trial. The trial's VM connects through an SSH reverse tunnel to a private Unix socket. The workstation TLS key stays on the operator's machine.
 
 ## Blueprint provenance
 

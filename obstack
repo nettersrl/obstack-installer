@@ -31,7 +31,14 @@ case "$mode" in
         "$python" -m obstackctl.cli install --config "$config" --mode "$mode" "${release[@]}" "$@"
         "$python" -m obstackctl.cli verify --config "$config"
         ;;
-    host) exec "$python" "$root/scripts/host.py" "$@" ;;
+    package)
+        "$python" "$root/scripts/tools.py" helm
+        "$python" "$root/scripts/tools.py" cosign
+        exec "$python" "$root/scripts/package-cli.py" "$@" ;;
+    release-agent)
+        "$python" "$root/scripts/tools.py" cosign
+        exec "$python" "$root/scripts/agent_package.py" "$@" ;;
+    host) "$python" "$root/scripts/tools.py" cosign; exec "$python" "$root/scripts/host.py" "$@" ;;
     release)
         "$python" "$root/scripts/tools.py" cosign
         "$python" "$root/scripts/signing.py" "$HOME/.local/state/obstackctl-signing"
@@ -46,6 +53,8 @@ case "$mode" in
 ./obstack release                        Build licensed images, sign and push on this host
 ./obstack release --fetch --watch 300    Continuously release changes from remote main
 ./obstack public install.toml --license-key-file /private/eagle.key
+./obstack host install.toml user@node    Enroll a monitored host and start Bee
+./obstack package                        Build and sign the wheel, binary and Helm chart
 ./obstack plan|status|verify|backup|restore --help
 HELP
 esac
