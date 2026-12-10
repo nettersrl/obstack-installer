@@ -79,7 +79,11 @@ kind: IngressRoute
 metadata: {name: signed-ingest}
 spec:
   entryPoints: [websecure]
+{{- if eq .Values.mode "public" }}
+  tls: {secretName: obstack-public-tls}
+{{- else }}
   tls: {secretName: eagle-public-tls, options: {name: workstation}}
+{{- end }}
   routes:
   - match: Host(`ingest.{{ .Values.domain }}`)
     kind: Rule

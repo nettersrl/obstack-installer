@@ -3,14 +3,8 @@ port: 8843
 phase: 0
 gitServiceIP: ""
 tenant: ""
-images:
-  auth: docker.io/obstack/auth-staging:adba4c35c50f
-  piper: docker.io/obstack/piper-staging:695ea6ef9353
-  api: docker.io/obstack-local/eagle:bc7a74deade5
-  ui: docker.io/obstack-local/ui:bc7a74deade5
-  sre: docker.io/obstack/eaglesre-staging:25be2ede176d
-  builder: docker.io/obstack/eagle-builder:25be2ede176d
-  runtime: docker.io/obstack/eagle-functions:89954c2aa444
-  gateway: docker.io/obstack/eagle-ingest-gateway:25be2ede176d
-  publisher: docker.io/obstack/eagle-publisher:ae9c61b0ae91
-  triggers: docker.io/obstack/eagle-vector-triggers:ae9c61b0ae91
+expose: true
+images: {}
+licenseInstallation: ""
+mode: local
+issuer: ""

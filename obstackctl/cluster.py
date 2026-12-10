@@ -62,6 +62,19 @@ class Cluster:
         raw = run([*self.kn, "get", resource, name, "--ignore-not-found", "-o", "json"])
         return json.loads(raw) if raw else None
 
+    def preflight(self):
+        for kind in ("ingressroutes","tlsoptions","serverstransports"):
+            run([*self.k,"get","crd",kind+".traefik.io","-o","name"])
+        nodes=json.loads(run([*self.k,"get","nodes","-o","json"]))["items"]
+        if not any(n["status"]["nodeInfo"]["architecture"]=="amd64" and any(v["type"]=="Ready" and v["status"]=="True" for v in n["status"]["conditions"]) and not n["spec"].get("unschedulable") for n in nodes):
+            raise ValueError("No ready, schedulable amd64 node")
+        classes=json.loads(run([*self.k,"get","storageclass","-o","json"]))["items"]
+        if not any(s["metadata"].get("annotations",{}).get("storageclass.kubernetes.io/is-default-class")=="true" for s in classes):
+            raise ValueError("Configure a default storage class for the bundled volumes")
+        run([*self.k,"auth","can-i","create","namespaces"])
+        run([*self.k,"auth","can-i","create","clusterrolebindings.rbac.authorization.k8s.io"])
+        run([self.helm,"version","--short"])
+
     def initialize(self):
         self.state.mkdir(mode=0o700, parents=True, exist_ok=True)
         if self.state.stat().st_mode & 0o077:

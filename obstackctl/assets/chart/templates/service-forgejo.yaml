@@ -7,8 +7,10 @@ spec:
   - name: https
     port: 443
     targetPort: https
+{{- if ne (int .Values.port) 443 }}
   - name: operator-https
     port: {{ .Values.port }}
     targetPort: https
+{{- end }}
   selector:
     app: forgejo

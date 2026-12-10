@@ -282,6 +282,16 @@ def install(c, p, extra, args):
     c.apply_phase(2)
     for service in ["eagle-piper", "eagle-server", "eagle-frontend", "eaglesre"]:
         c.wait("deployment/" + service)
+    if c.values.get("mode") == "public" and c.values.get("expose", True):
+        run(
+            [
+                *c.kn,
+                "wait",
+                "--for=condition=Ready",
+                "certificate/obstack-public",
+                "--timeout=10m",
+            ]
+        )
     if args.through == "apps":
         return
     if (c.state / "restore.json").exists():

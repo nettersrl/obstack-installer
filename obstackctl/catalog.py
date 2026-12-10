@@ -141,7 +141,8 @@ def collaborator(c, admin, name, repo, mode):
 
 
 def public_api(c, p):
-    tls = ssl.create_default_context(cafile=c.state / "ca.crt")
+    tls = ssl.create_default_context(cafile="/etc/ssl/certs/ca-certificates.crt")
+    tls.load_verify_locations(cafile=c.state / "ca.crt")
     tls.load_cert_chain(c.state / "workstation.crt", c.state / "workstation.key")
     api = API(f"https://{c.domain}:{c.port}", tls)
     email = json.loads((c.state / "tenant.json").read_text())["email"]
@@ -305,7 +306,17 @@ def reconcile(c, p, extra, tenant):
 
         wait_for("prebuilt import", finished)
     c.apply_phase(4)
-    for resource in ["deployment/eagle-builder","deployment/eagle-server","deployment/obstack-auth","deployment/eagle-piper","deployment/eagle-frontend","deployment/eagle-functions","deployment/eaglesre","deployment/eagle-ingest-gateway","statefulset/eagle-pipeline"]:
+    for resource in [
+        "deployment/eagle-builder",
+        "deployment/eagle-server",
+        "deployment/obstack-auth",
+        "deployment/eagle-piper",
+        "deployment/eagle-frontend",
+        "deployment/eagle-functions",
+        "deployment/eaglesre",
+        "deployment/eagle-ingest-gateway",
+        "statefulset/eagle-pipeline",
+    ]:
         c.wait(resource)
     from .detectors import publish
 

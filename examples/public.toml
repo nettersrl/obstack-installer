@@ -1,0 +1,6 @@
+context = "my-cluster"
+namespace = "obstack"
+domain = "observe.example.org"
+port = 443
+email = "admin@example.org"
+issuer = "letsencrypt-production"

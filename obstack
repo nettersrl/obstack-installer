@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")" && pwd)
+export PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"
+export PATH="$HOME/.local/share/obstackctl/tools:$PATH"
+mode=${1:-help}
+shift || true
+python=python3
+if ! python3 -c 'import cryptography' >/dev/null 2>&1; then
+    venv="$HOME/.local/share/obstackctl/python"
+    if [[ ! -x "$venv/bin/python" ]]; then python3 -m venv "$venv"; fi
+    if ! "$venv/bin/python" -c 'import cryptography' >/dev/null 2>&1; then
+        "$venv/bin/pip" install 'cryptography>=44'
+    fi
+    python="$venv/bin/python"
+fi
+case "$mode" in
+    local|public)
+        config=${1:?Supply the path to your install TOML}
+        shift
+        "$python" "$root/scripts/tools.py" helm
+        if [[ "$mode" = local ]]; then
+            "$python" "$root/scripts/local-node.py" "$config"
+            "$python" "$root/scripts/release.py" local
+            "$python" "$root/scripts/prepare-local.py" "$config"
+            release=(--release "$HOME/.local/state/obstackctl-release/local.json")
+        else
+            "$python" "$root/scripts/tools.py" cosign
+            release=()
+        fi
+        "$python" -m obstackctl.cli install --config "$config" --mode "$mode" "${release[@]}" "$@"
+        "$python" -m obstackctl.cli verify --config "$config"
+        ;;
+    host) exec "$python" "$root/scripts/host.py" "$@" ;;
+    release)
+        "$python" "$root/scripts/tools.py" cosign
+        "$python" "$root/scripts/signing.py" "$HOME/.local/state/obstackctl-signing"
+        exec "$python" "$root/scripts/release.py" public --output "$root/obstackctl/assets/public-release.json" "$@"
+        ;;
+    plan|status|verify|backup|restore)
+        "$python" "$root/scripts/tools.py" helm
+        exec "$python" -m obstackctl.cli "$mode" "$@"
+        ;;
+    *) cat <<'HELP'
+./obstack local examples/local.toml     Build, import into local k3s, install and verify
+./obstack release                        Build licensed images, sign and push on this host
+./obstack release --fetch --watch 300    Continuously release changes from remote main
+./obstack public install.toml --license-key-file /private/eagle.key
+./obstack plan|status|verify|backup|restore --help
+HELP
+esac

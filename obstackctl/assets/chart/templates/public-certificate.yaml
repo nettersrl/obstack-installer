@@ -1,0 +1,11 @@
+{{- if and .Values.expose (eq .Values.mode "public") }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: obstack-public}
+spec:
+  secretName: obstack-public-tls
+  dnsNames: [{{ .Values.domain | quote }}, "git.{{ .Values.domain }}", "ingest.{{ .Values.domain }}"]
+  issuerRef:
+    name: {{ required "Configure your cert-manager ClusterIssuer" .Values.issuer | quote }}
+    kind: ClusterIssuer
+{{- end }}
