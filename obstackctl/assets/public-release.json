@@ -12,7 +12,7 @@
     "triggers": "docker.io/obstackit/vector-triggers@sha256:7257fdc7f85b12e6737d63a0d9a0c0344c1daffa13cb5adfc5360e41bef054fe",
     "ui": "docker.io/obstackit/eagle-ui@sha256:2e8d9e9be5e94e8a19356c796e9ce14baec037b444dc549b289023a4de6fd3b9"
   },
-  "installer_revision": "021ac8a191c05f36f754896dc9f24e08979c0b6e",
+  "installer_revision": "b06a21d52734bdb0ac15c1e29b2710562ef84ef0",
   "mode": "public",
   "platform": "linux/amd64",
   "recipe": "be80703fd6",
