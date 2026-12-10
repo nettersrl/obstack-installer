@@ -66,7 +66,7 @@ def verify_licensing(component, image, public):
     if info.get("licman") is not public:
         raise ValueError(f"{component} has the wrong compile-time Licman mode")
     if not public:
-        return
+        return info
     args, expected = (
         (["run", "--license", "/dev/null"], b"obstack-bee-license activate")
         if component == "bee"
@@ -75,6 +75,26 @@ def verify_licensing(component, image, public):
     failed = subprocess.run([*cmd, *args], capture_output=True, timeout=30, check=False)
     if failed.returncode == 0 or expected not in failed.stderr:
         raise ValueError(f"{component} must refuse startup without Licman activation")
+    return info
+
+
+def promote_bee(ref, version, anonymous):
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?", version):
+        raise ValueError(f"Invalid Bee release version {version!r}")
+    repository, digest = ref.split("@", 1)
+    for alias in (version, "latest"):
+        target = f"docker://{repository}:{alias}"
+        read = ["skopeo", "inspect", "--raw", "--authfile", anonymous, target]
+        current = subprocess.run(read, capture_output=True, check=False)
+        if current.returncode or "sha256:" + hashlib.sha256(current.stdout).hexdigest() != digest:
+            subprocess.run(
+                ["skopeo", "copy", "--preserve-digests", "docker://" + ref, target],
+                check=True,
+            )
+        observed = "sha256:" + hashlib.sha256(subprocess.check_output(read)).hexdigest()
+        if observed != digest:
+            raise RuntimeError(f"Bee tag {alias} differs from its signed release")
+
 
 
 def recipe_id():
@@ -214,12 +234,13 @@ def once(args):
         key, ref = build(IMAGES[-1])
         images[key] = ref
         # Check the final image even when Docker reused a previously qualified build.
-        for key in ("api", "bee"):
-            verify_licensing(key, images[key], public)
+        verify_licensing("api", images["api"], public)
+        bee = verify_licensing("bee", images["bee"], public)
         if public:
             from signing import publish_signed
 
             images = publish_signed(images, args, auth)
+            promote_bee(images["bee"], bee["version"], auth)
         else:
             # Compare exact image identities before exporting a large archive.
             # Classic Docker reports a config digest, so a mismatch safely reimports.
