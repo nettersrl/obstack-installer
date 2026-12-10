@@ -1,4 +1,4 @@
-{{- if ge (int .Values.phase) 2 }}
+{{- if and .Values.expose (ge (int .Values.phase) 2) }}
 apiVersion: traefik.io/v1alpha1
 kind: TLSOption
 metadata: {name: workstation}
