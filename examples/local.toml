@@ -1,0 +1,5 @@
+context = "default"
+namespace = "obstack-test"
+domain = "obstack.test"
+port = 8843
+email = "admin@obstack.test"

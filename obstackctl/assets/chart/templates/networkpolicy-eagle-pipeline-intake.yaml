@@ -7,7 +7,7 @@ spec:
   - from:
     - podSelector:
         matchLabels:
-          app: eagle-otel-collector
+          app: eagle-ingest-gateway
     ports:
     - port: 4317
       protocol: TCP

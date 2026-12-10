@@ -17,7 +17,7 @@ spec:
       containers:
       - env:
         - name: EAGLE_RUNTIME_AUTH_URL
-          value: http://eagle-server:8081/internal/runtime/authorize
+          value: http://eagle-broker:8081/internal/runtime/authorize
         - name: OBSTACK_AUTH_RUNTIME_TOKEN
           valueFrom:
             secretKeyRef:

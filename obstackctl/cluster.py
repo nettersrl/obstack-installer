@@ -30,6 +30,7 @@ class Cluster:
         self.ns = args.namespace
         self.domain = args.domain
         self.port = args.port
+        self.external=getattr(args,"external",{})
         self.context = args.context
         self.k = ["kubectl", "--context", self.context]
         self.kn = [*self.k, "-n", self.ns]
@@ -37,7 +38,7 @@ class Cluster:
         if args.cluster_uid and self.uid != args.cluster_uid:
             raise ValueError("Selected cluster differs from --cluster-uid")
         self.state = Path.home()/".local/state/obstackctl"/self.uid/self.ns
-        self.values = {"domain": self.domain, "port": self.port}
+        self.values = {"domain": self.domain, "port": self.port,"externalPostgres":"postgresql" in self.external}
         self.helm = shutil.which("helm") or str(Path.home()/".local/share/obstackctl/tools/helm")
 
     def get(self, resource, name):

@@ -50,10 +50,11 @@ def provision(c):
         save(path,creds)
     p = json.loads(path.read_text())
     svc = p["services"]
-    c.secret("obstack-auth-postgres",{"postgres-password":p["auth-db"]})
-    c.secret("obstack-auth",{"database-url":f"postgres://obstack_auth:{p['auth-db']}@obstack-auth-postgres/obstack_auth","history-service-token":svc["auth-history"]})
-    c.secret("eagle-postgres",{"postgres-password":p["eagle-db"]})
-    c.secret("eaglesre",{"postgres-password":p["sre-db"],"service-token":svc["eaglesre"],"database-url":f"postgres://eaglesre:{p['sre-db']}@eaglesre-postgres/eaglesre"})
+    pg=c.external.get("postgresql",{})
+    if not pg: c.secret("obstack-auth-postgres",{"postgres-password":p["auth-db"]})
+    c.secret("obstack-auth",{"database-url":pg.get("auth") or f"postgres://obstack_auth:{p['auth-db']}@obstack-auth-postgres/obstack_auth","history-service-token":svc["auth-history"]})
+    if not pg: c.secret("eagle-postgres",{"postgres-password":p["eagle-db"]})
+    c.secret("eaglesre",{"postgres-password":p["sre-db"],"service-token":svc["eaglesre"],"database-url":pg.get("sre") or f"postgres://eaglesre:{p['sre-db']}@eaglesre-postgres/eaglesre"})
     c.secret("eagle-s3-auth",{"s3.json":json.dumps({"identities":[{"name":"eagle","credentials":[{"accessKey":p["access"],"secretKey":p["s3"]}],"actions":["Admin","Read","Write","List","Tagging"]}]})})
     c.secret("eagle-valkey-acl",{"users.acl":f"user default off\nuser eagle on >{p['valkey']} ~eagle:* &eagle:* +@all\nuser vector on >{p['vector']} ~eagle:ingest:fires:* +rpush +multi +exec +discard +ping +hello +auth +select +client|setname +client|setinfo\n"})
     c.secret("greptime-users",{"users":f"reader:ro=plain:{p['reader']}\nwriter=plain:{p['writer']}\n"})
@@ -63,8 +64,9 @@ def provision(c):
 
 def app_secret(c,p,extras):
     svc = p["services"]
-    data = {"database-url":f"postgres://eagle:{p['eagle-db']}@postgres/eagle",
-            "scripts-database-url":f"postgres://eagle:{p['eagle-db']}@postgres/eagle","valkey-url":f"redis://eagle:{p['valkey']}@valkey:6379/0",
+    pg=c.external.get("postgresql",{})
+    data = {"database-url":pg.get("eagle") or f"postgres://eagle:{p['eagle-db']}@postgres/eagle",
+            "scripts-database-url":pg.get("scripts") or f"postgres://eagle:{p['eagle-db']}@postgres/eagle","valkey-url":f"redis://eagle:{p['valkey']}@valkey:6379/0",
             "vector-valkey-url":f"redis://vector:{p['vector']}@valkey:6379/0","aws-access-key-id":p["access"],"aws-secret-access-key":p["s3"],
             "greptime-write-user":"writer","greptime-write-password":p["writer"]}
     for key,name in {"eagle-auth-service-token":"eagle","piper-auth-service-token":"piper","dispatch-token":"eagle-dispatcher","runtime-token":"eagle-runtime",

@@ -145,6 +145,8 @@ def install(c,p,extra,args):
     c.values["tenant"]=tenant
     if args.through=="identity":
         return
+    from .gateway import configure
+    configure(c,p)
     schema(c,p)
     app_secret(c,p,extra)
     c.apply_phase(2)

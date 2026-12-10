@@ -9,14 +9,20 @@ from .foundation import provision, app_secret
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command",choices=["plan","install","status","verify"])
-    parser.add_argument("--context",required=True)
+    parser.add_argument("--config")
+    parser.add_argument("--context")
     parser.add_argument("--namespace",default="obstack-test")
     parser.add_argument("--domain",default="obstack.test")
     parser.add_argument("--port",default=8843,type=int)
     parser.add_argument("--cluster-uid")
     parser.add_argument("--email",default="admin@obstack.test")
     parser.add_argument("--through",choices=["foundation","identity","apps","pipeline"], default="pipeline")
+    from .settings import load_config
+    partial,_=parser.parse_known_args()
+    settings=load_config(partial.config)
+    parser.set_defaults(**settings)
     args = parser.parse_args()
+    if not args.context: parser.error("Choose --context or configure context in TOML")
     if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",args.namespace) or not re.fullmatch(r"(?:[a-z0-9]+(?:-[a-z0-9]+)*\.)+[a-z0-9]+",args.domain) or not 1<=args.port<=65535:
         parser.error("Invalid namespace, domain, or port")
     os.umask(0o077)

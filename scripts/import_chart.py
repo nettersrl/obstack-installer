@@ -30,6 +30,8 @@ for doc in docs:
         pod = doc["spec"]["template"]["spec"]
         if name == "eaglesre-postgres":
             pod["securityContext"].pop("appArmorProfile", None)
+        if name == "eagle-builder":
+            doc["spec"]["replicas"]="BUILDREPLICAS"
         if name == "obstack-auth":
             phase = 1
         if kind == "Deployment" and name != "obstack-auth":
@@ -43,6 +45,8 @@ for doc in docs:
             if key:
                 c["image"] = "IMAGEPLACE" + key
                 c["imagePullPolicy"] = "IfNotPresent"
+            if name == "eagle-functions":
+                next(env for env in c["env"] if env["name"]=="EAGLE_RUNTIME_AUTH_URL")["value"]="http://eagle-broker:8081/internal/runtime/authorize"
             if name == "eagle-piper":
                 c["args"] = ["--config","/run/piper/piper.toml"]
                 pod.setdefault("volumes",[]).append({"name":"reader-config","secret":{"secretName":"piper-config"}})
@@ -59,6 +63,21 @@ for doc in docs:
                     peer["podSelector"] = {"matchLabels":{"app.kubernetes.io/name":"traefik"}}
         if name == "eagle-api-and-broker":
             doc["spec"]["ingress"][1]["from"].append({"podSelector":{"matchLabels":{"app":"eaglesre"}}})
+    if name.startswith("eagle-pipeline-base-") and kind=="ConfigMap":
+        ingest=yaml.safe_load(doc["data"]["ingest.yaml"])
+        tls={"enabled":True,"crt_file":"/run/receiver/tls.crt","key_file":"/run/receiver/tls.key","ca_file":"/run/receiver/ca.crt","verify_certificate":True}
+        for protocol in ("http","grpc"):
+            ingest["sources"]["otlp"][protocol]["tls"]=tls.copy()
+        ingest["acknowledgements"]={"enabled":True}
+        doc["data"]["ingest.yaml"]=yaml.safe_dump(ingest,sort_keys=False)
+    if kind=="StatefulSet" and name=="eagle-pipeline":
+        pod["volumes"].append({"name":"receiver-tls","secret":{"secretName":"receiver-tls","defaultMode":288}})
+        ingest=next(x for x in pod["containers"] if x["name"]=="ingest-vector")
+        ingest["volumeMounts"].append({"name":"receiver-tls","mountPath":"/run/receiver","readOnly":True})
+    if kind=="NetworkPolicy" and name=="eagle-pipeline-intake":
+        doc["spec"]["ingress"][0]["from"]=[{"podSelector":{"matchLabels":{"app":"eagle-ingest-gateway"}}}]
+    if kind=="Deployment" and name=="obstack-auth":
+        doc["spec"]["template"]["metadata"]["annotations"]={"obstack.io/collector-tenant":"TENANTPLACE"}
     if name == "eagle-config":
         doc["data"].update(EAGLE_PUBLIC_URL="https://DOMAINPLACE:PORTNUM", FORGEJO_PUBLIC_URL="https://git.DOMAINPLACE:PORTNUM/",
             EAGLE_PIPELINE_GIT_URL="https://git.DOMAINPLACE:PORTNUM/obstack/pipeline.git",
@@ -66,10 +85,16 @@ for doc in docs:
             PIPER_GREPTIME_URL="http://greptime:4000", EAGLE_EGRESS_ALLOW_CIDRS="GITSERVICE/32")
     if name == "obstack-auth-config":
         doc["data"].update(OBSTACK_AUTH_PUBLIC_URL="https://DOMAINPLACE:PORTNUM", OBSTACK_AUTH_HOST_PUBLIC_URL="https://DOMAINPLACE:PORTNUM",OBSTACK_AUTH_EGRESS_ALLOW_CIDRS="GITSERVICE/32")
+    if name=="obstack-auth-config":
+        doc["data"]["OBSTACK_AUTH_HOST_COLLECTORS"]="AUTHREGISTRYPLACE"
     raw = yaml.safe_dump(doc, sort_keys=False, width=120)
     raw = raw.replace("{{","{{ `{{` }}").replace("NSPLACE","{{ .Release.Namespace }}").replace("PORTNUM","{{ .Values.port }}").replace("DOMAINPLACE","{{ .Values.domain }}").replace("GITSERVICE","{{ .Values.gitServiceIP }}").replace("${STAGING_CONSOLE_ORIGIN}","https://{{ .Values.domain }}:{{ .Values.port }}")
+    raw=raw.replace("BUILDREPLICAS","{{ if ge (int .Values.phase) 4 }}1{{ else }}0{{ end }}")
+    raw=raw.replace("TENANTPLACE","{{ .Values.tenant | quote }}").replace("AUTHREGISTRYPLACE", """'{{ if .Values.tenant }}{"main":{"url":"https://ingest.{{ .Values.domain }}:{{ .Values.port }}","tenants":["{{ .Values.tenant }}"],"ca_cert_file":"/run/trust/ca.crt"}}{{ else }}{}{{ end }}'""")
     for key in images.values():
         raw = raw.replace("IMAGEPLACE"+key, "{{ .Values.images."+key+" | quote }}")
     if phase:
         raw = "{{- if ge (int .Values.phase) "+str(phase)+" }}\n"+raw+"{{- end }}\n"
+    if name in {"obstack-auth-postgres","eaglesre-postgres","postgres","eagle-postgres"}:
+        raw = "{{- if not .Values.externalPostgres }}\n"+raw+"{{- end }}\n"
     (chart/"templates"/f"{kind.lower()}-{name}.yaml").write_text(raw)

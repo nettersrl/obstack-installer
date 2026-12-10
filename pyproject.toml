@@ -7,6 +7,7 @@ name = "obstackctl"
 version = "0.1.0a1"
 requires-python = ">=3.11"
 description = "Install Obstack on Kubernetes"
+dependencies = ["cryptography>=44"]
 
 [project.scripts]
 obstackctl = "obstackctl.cli:main"

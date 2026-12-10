@@ -12,6 +12,8 @@ spec:
     metadata:
       labels:
         app: obstack-auth
+      annotations:
+        obstack.io/collector-tenant: {{ .Values.tenant | quote }}
     spec:
       automountServiceAccountToken: false
       containers:

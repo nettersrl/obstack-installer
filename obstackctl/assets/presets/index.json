@@ -1,0 +1,310 @@
+{
+  "format": 1,
+  "runtime_version": "edge-runtime-1.77.8/sdk-9",
+  "commit_sha": "de281059c41237526ca788dd0bf6fd707f5adf64",
+  "deps_key": "60c6d67d23b98db8622cbbcd9291a3f469b8b4e8896710563fdb311af7818fa1",
+  "dependency_pack": {
+    "file": "deps/60c6d67d23b98db8622cbbcd9291a3f469b8b4e8896710563fdb311af7818fa1.tar.zst",
+    "sha256": "04f7e31af17b40b7c226af099e943835039a25e8be99c5c373b0e342a2ebbdb0"
+  },
+  "source_archive": "sources.tar",
+  "source_archive_sha256": "4e0b3e9854730ed671e7bdbde97d2d13a750a4cf0e050cb688313729af849380",
+  "presets": [
+    {
+      "slug": "aws-resource-status",
+      "name": "AWS EC2 status",
+      "manifest": {
+        "name": "AWS EC2 status",
+        "description": "Check EC2 health with short-lived AWS STS credentials.",
+        "service": "aws-resource-status",
+        "run": {
+          "timeout": "30s",
+          "db": "none",
+          "reads": []
+        },
+        "triggers": [
+          {
+            "every": "5m"
+          }
+        ],
+        "inputs": {
+          "credentials": {
+            "type": "secret",
+            "required": true
+          },
+          "region": {
+            "type": "string",
+            "default": "eu-west-1"
+          },
+          "instance_ids": {
+            "type": "json",
+            "default": []
+          }
+        }
+      },
+      "artifact_digest": "53401271ba3278537369bafd69aac2fa1b663f918af204dd8e5232d2f594f173",
+      "artifact_size": 52442,
+      "artifact": "artifacts/53401271ba3278537369bafd69aac2fa1b663f918af204dd8e5232d2f594f173.eszip",
+      "entrypoint": "file:///src/scripts/aws-resource-status/__eagle_entry.ts",
+      "source_digest": "73093c1c2f2264ae7b0ac861384f81ff9ac3e969e1963dc37513071614de3ffe"
+    },
+    {
+      "slug": "dns",
+      "name": "DNS check",
+      "manifest": {
+        "name": "DNS check",
+        "description": "Resolve an A record and optionally require an address.",
+        "service": "dns",
+        "run": {
+          "timeout": "30s",
+          "db": "none",
+          "reads": []
+        },
+        "triggers": [
+          {
+            "every": "5m"
+          }
+        ],
+        "inputs": {
+          "hostname": {
+            "type": "string",
+            "required": true
+          },
+          "expected_address": {
+            "type": "string",
+            "default": ""
+          }
+        }
+      },
+      "artifact_digest": "42b0a2aab7d6e6f09098167628f98f1ea24fcf73a5ef8ab76dbf6483a2faba7d",
+      "artifact_size": 44453,
+      "artifact": "artifacts/42b0a2aab7d6e6f09098167628f98f1ea24fcf73a5ef8ab76dbf6483a2faba7d.eszip",
+      "entrypoint": "file:///src/scripts/dns/__eagle_entry.ts",
+      "source_digest": "58054d6dd527e48cab5a36b36d66072c7e00c350c906886a682492d9cba61678"
+    },
+    {
+      "slug": "http-check",
+      "name": "HTTP check",
+      "manifest": {
+        "name": "HTTP check",
+        "description": "Check an HTTP status and latency.",
+        "service": "http-check",
+        "run": {
+          "timeout": "30s",
+          "db": "none",
+          "reads": []
+        },
+        "triggers": [
+          {
+            "every": "5m"
+          }
+        ],
+        "inputs": {
+          "url": {
+            "type": "string",
+            "required": true
+          },
+          "expected_status": {
+            "type": "number",
+            "default": 200
+          },
+          "timeout_ms": {
+            "type": "number",
+            "default": 10000
+          }
+        }
+      },
+      "artifact_digest": "8c1b3a91c1a97162399eb624f14944114e4b4ce6314b6d559b79a8343d2584fb",
+      "artifact_size": 44986,
+      "artifact": "artifacts/8c1b3a91c1a97162399eb624f14944114e4b4ce6314b6d559b79a8343d2584fb.eszip",
+      "entrypoint": "file:///src/scripts/http-check/__eagle_entry.ts",
+      "source_digest": "822567e3d67c8e5be862e3976251c474b688d18d144a6ca314427de1fed16b56"
+    },
+    {
+      "slug": "mysql-availability",
+      "name": "MySQL availability",
+      "manifest": {
+        "name": "MySQL availability",
+        "description": "Alert when selected MySQL instances stop reporting uptime through the Infra Agent.",
+        "service": "mysql-availability",
+        "run": {
+          "timeout": "2m",
+          "db": "none",
+          "reads": [
+            "metrics.read"
+          ]
+        },
+        "triggers": [
+          {
+            "every": "5m"
+          }
+        ],
+        "inputs": {
+          "host_id": {
+            "type": "string",
+            "required": true,
+            "description": "The enrolled database host UUID."
+          },
+          "instances": {
+            "type": "json",
+            "required": true,
+            "description": "An array of up to 50 exact MySQL instance keys from agent.toml."
+          }
+        }
+      },
+      "artifact_digest": "b9d98566b748e4fd835f85f1fd6bcbfa15edc3c145d616acd8ca833e1b37b583",
+      "artifact_size": 47507,
+      "artifact": "artifacts/b9d98566b748e4fd835f85f1fd6bcbfa15edc3c145d616acd8ca833e1b37b583.eszip",
+      "entrypoint": "file:///src/scripts/mysql-availability/__eagle_entry.ts",
+      "source_digest": "9a059e98f82f4b19ef4c1cb0b13c12668766f8a1961763d35613dddc4fab7dc7"
+    },
+    {
+      "slug": "postgres-query-check",
+      "name": "Postgres query check",
+      "manifest": {
+        "name": "Postgres query check",
+        "description": "Check the row count of a read-only query in the tenant database.",
+        "service": "postgres-query-check",
+        "run": {
+          "timeout": "30s",
+          "db": "read",
+          "reads": []
+        },
+        "triggers": [
+          {
+            "every": "5m"
+          }
+        ],
+        "inputs": {
+          "sql": {
+            "type": "string",
+            "default": "SELECT 1 AS healthy"
+          },
+          "params": {
+            "type": "json",
+            "default": []
+          },
+          "minimum_rows": {
+            "type": "number",
+            "default": 1
+          }
+        }
+      },
+      "artifact_digest": "0099c2fbaec4f36de50f94f04058ddc73e588627c84d1b9dd84b1a9baac476da",
+      "artifact_size": 44487,
+      "artifact": "artifacts/0099c2fbaec4f36de50f94f04058ddc73e588627c84d1b9dd84b1a9baac476da.eszip",
+      "entrypoint": "file:///src/scripts/postgres-query-check/__eagle_entry.ts",
+      "source_digest": "eecf52e609c4cd3c5e750b1e4910bd04986a3e6f5fc1b09be5de687a76144826"
+    },
+    {
+      "slug": "swarm-service-availability",
+      "name": "Swarm service availability",
+      "manifest": {
+        "name": "Swarm service availability",
+        "description": "Alert when selected Docker Swarm services have too few running tasks or no recent task counts.",
+        "service": "swarm-service-availability",
+        "run": {
+          "timeout": "2m",
+          "db": "none",
+          "reads": [
+            "metrics.read"
+          ]
+        },
+        "triggers": [
+          {
+            "every": "5m"
+          }
+        ],
+        "inputs": {
+          "cluster_id": {
+            "type": "string",
+            "required": true,
+            "description": "The swarm_cluster_id metric label, including the swarm: prefix."
+          },
+          "services": {
+            "type": "json",
+            "required": true,
+            "description": "An array of up to 50 exact Swarm service names, including the stack prefix."
+          }
+        }
+      },
+      "artifact_digest": "91499dd39522848dbbe415961871eccea7ef36988103f62c1c3ec94d2295b72e",
+      "artifact_size": 51865,
+      "artifact": "artifacts/91499dd39522848dbbe415961871eccea7ef36988103f62c1c3ec94d2295b72e.eszip",
+      "entrypoint": "file:///src/scripts/swarm-service-availability/__eagle_entry.ts",
+      "source_digest": "2431b814cbd7560b2ef0ce2fd081a09dcfddfe9a4478df146d748aa93f17218f"
+    },
+    {
+      "slug": "tcp-connect",
+      "name": "TCP connect",
+      "manifest": {
+        "name": "TCP connect",
+        "description": "Measure a TCP connection to a public endpoint.",
+        "service": "tcp-connect",
+        "run": {
+          "timeout": "30s",
+          "db": "none",
+          "reads": []
+        },
+        "triggers": [
+          {
+            "every": "5m"
+          }
+        ],
+        "inputs": {
+          "hostname": {
+            "type": "string",
+            "required": true
+          },
+          "port": {
+            "type": "number",
+            "default": 443
+          }
+        }
+      },
+      "artifact_digest": "61829227241ba99ab64394dcda1c2cac1c5a7d0ed46b8d9b017886da5e7db47e",
+      "artifact_size": 44486,
+      "artifact": "artifacts/61829227241ba99ab64394dcda1c2cac1c5a7d0ed46b8d9b017886da5e7db47e.eszip",
+      "entrypoint": "file:///src/scripts/tcp-connect/__eagle_entry.ts",
+      "source_digest": "378bba9f88c2ed4e4fde6f0be82ab6c2038fdf0f9516b6db1791957512a63f0f"
+    },
+    {
+      "slug": "tls-expiry",
+      "name": "TLS expiry",
+      "manifest": {
+        "name": "TLS expiry",
+        "description": "Check a trusted TLS certificate and its expiry.",
+        "service": "tls-expiry",
+        "run": {
+          "timeout": "30s",
+          "db": "none",
+          "reads": []
+        },
+        "triggers": [
+          {
+            "every": "5m"
+          }
+        ],
+        "inputs": {
+          "hostname": {
+            "type": "string",
+            "required": true
+          },
+          "port": {
+            "type": "number",
+            "default": 443
+          },
+          "warn_days": {
+            "type": "number",
+            "default": 14
+          }
+        }
+      },
+      "artifact_digest": "d46e031b800b70d7321e234b76d0db88feec2f06f1c1e06025b66494b6ed5730",
+      "artifact_size": 44549,
+      "artifact": "artifacts/d46e031b800b70d7321e234b76d0db88feec2f06f1c1e06025b66494b6ed5730.eszip",
+      "entrypoint": "file:///src/scripts/tls-expiry/__eagle_entry.ts",
+      "source_digest": "fbd88a1e7d0013f39373e60bef6ab3b72884e2b632dff406226cad6bb70ddf48"
+    }
+  ]
+}

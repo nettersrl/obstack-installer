@@ -1,0 +1,14 @@
+name = "Installation signal"
+description = "Open a test incident for each marked installation check."
+service = "obstack-installation"
+
+[run]
+reads = ["metrics.read"]
+
+[[triggers]]
+query = { promql = 'max by (marker) (max_over_time(obstack_install_probe[3m]))' }
+condition = "> 0"
+every = "1m"
+for = "0s"
+severity = "S3"
+on = ["firing", "resolved"]

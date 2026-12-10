@@ -1,3 +1,4 @@
+{{- if not .Values.externalPostgres }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -8,3 +9,4 @@ spec:
     app: eaglesre-postgres
   ports:
   - port: 5432
+{{- end }}

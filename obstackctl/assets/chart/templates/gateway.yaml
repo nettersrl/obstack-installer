@@ -1,0 +1,86 @@
+{{- if ge (int .Values.phase) 3 }}
+apiVersion: v1
+kind: Service
+metadata: {name: eagle-ingest-gateway}
+spec: {selector: {app: eagle-ingest-gateway}, ports: [{name: https, port: 18443}]}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: gateway-config}
+data:
+  gateway.toml: |
+    bind = "0.0.0.0:18443"
+    public_url = "https://ingest.{{ .Values.domain }}:{{ .Values.port }}"
+    auth_url = "http://127.0.0.1:8082"
+    collector_id = "main"
+    service_token_file = "/service/token"
+    tls_cert_file = "/tls/server.pem"
+    tls_key_file = "/tls/server-key.pem"
+    ca_file = "/tls/ca.pem"
+    [routes."{{ .Values.tenant }}"]
+    url = "https://eagle-pipeline:4318"
+    ca_file = "/tls/ca.pem"
+    client_identity_file = "/tls/client.pem"
+    vector_http_ack = true
+  nginx.conf: |
+    pid /tmp/nginx.pid;
+    events {}
+    http {
+      access_log off;
+      client_body_temp_path /tmp/body;
+      proxy_temp_path /tmp/proxy;
+      fastcgi_temp_path /tmp/fastcgi;
+      uwsgi_temp_path /tmp/uwsgi;
+      scgi_temp_path /tmp/scgi;
+      server {
+        listen 127.0.0.1:8082;
+        location = /v1/collector/introspect { proxy_pass http://obstack-auth:8082; }
+        location / { return 404; }
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: eagle-ingest-gateway}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: eagle-ingest-gateway}}
+  template:
+    metadata: {labels: {app: eagle-ingest-gateway}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: gateway
+        image: {{ .Values.images.gateway }}
+        args: [--config, /config/gateway.toml]
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        readinessProbe: {httpGet: {path: /health, port: 18443, scheme: HTTPS}}
+        volumeMounts: [{name: config, mountPath: /config}, {name: tls, mountPath: /tls, readOnly: true}, {name: token, mountPath: /service, readOnly: true}]
+      - name: auth-transport
+        image: {{ .Values.images.ui }}
+        command: [nginx, -c, /config/nginx.conf, -g, "daemon off;"]
+        securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: config, mountPath: /config}, {name: tmp, mountPath: /tmp}]
+      volumes:
+      - {name: config, configMap: {name: gateway-config}}
+      - {name: tls, secret: {secretName: gateway-tls, defaultMode: 0440}}
+      - {name: token, secret: {secretName: gateway-service, defaultMode: 0440}}
+      - {name: tmp, emptyDir: {}}
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata: {name: gateway}
+spec: {serverName: eagle-ingest-gateway, rootCAsSecrets: [client-ca]}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: {name: signed-ingest}
+spec:
+  entryPoints: [websecure]
+  tls: {secretName: eagle-public-tls, options: {name: workstation}}
+  routes:
+  - match: Host(`ingest.{{ .Values.domain }}`)
+    kind: Rule
+    services: [{name: eagle-ingest-gateway, port: 18443, scheme: https, serversTransport: gateway}]
+{{- end }}
