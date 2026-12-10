@@ -244,29 +244,33 @@ def once(args):
 
             images = publish_signed(images, args, auth)
         else:
-            # Import only into the local node. Every product tag uses the loopback registry.
-            with tempfile.TemporaryFile(dir=args.state) as archive:
-                subprocess.run(
-                    ["docker", "save", *images.values()], stdout=archive, check=True
-                )
-                archive.seek(0)
-                subprocess.run(
-                    [
-                        "sudo",
-                        "-n",
-                        "k3s",
-                        "ctr",
-                        "-n",
-                        "k8s.io",
-                        "images",
-                        "import",
-                        "--platform",
-                        "linux/amd64",
-                        "-",
-                    ],
-                    stdin=archive,
-                    check=True,
-                )
+            # Compare exact image identities before exporting a large archive.
+            # Classic Docker reports a config digest, so a mismatch safely reimports.
+            ids = output(
+                ["docker", "image", "inspect", "--format", "{{.Id}}", *images.values()]
+            ).splitlines()
+            ctr = ["sudo", "-n", "k3s", "ctr", "-n", "k8s.io", "images"]
+            imported = {
+                columns[0]: columns[2]
+                for line in output([*ctr, "ls"]).splitlines()[1:]
+                if len(columns := line.split()) >= 3
+            }
+            pending = [
+                ref
+                for ref, digest in zip(images.values(), ids, strict=True)
+                if imported.get(ref) != digest
+            ]
+            if pending:
+                with tempfile.TemporaryFile(dir=args.state) as archive:
+                    subprocess.run(
+                        ["docker", "save", *pending], stdout=archive, check=True
+                    )
+                    archive.seek(0)
+                    subprocess.run(
+                        [*ctr, "import", "--platform", "linux/amd64", "-"],
+                        stdin=archive,
+                        check=True,
+                    )
         release = {
             "mode": args.mode,
             "platform": "linux/amd64",
