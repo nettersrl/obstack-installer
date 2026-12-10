@@ -118,6 +118,8 @@ for doc in docs:
         }
         for protocol in ("http", "grpc"):
             ingest["sources"]["otlp"][protocol]["tls"] = tls.copy()
+        for sink in ("greptime_metrics", "greptime_logs", "greptime_traces"):
+            ingest["sinks"][sink]["protocol"]["batch"]["timeout_secs"] = "BATCHSECONDSPLACE"
         ingest["acknowledgements"] = {"enabled": True}
         doc["data"]["ingest.yaml"] = yaml.safe_dump(ingest, sort_keys=False)
     if kind == "StatefulSet" and name == "eagle-pipeline":
@@ -127,6 +129,13 @@ for doc in docs:
                 "secret": {"secretName": "receiver-tls", "defaultMode": 288},
             }
         )
+        base = next(
+            v["configMap"]["name"]
+            for v in pod["volumes"]
+            if v.get("configMap", {}).get("name", "").startswith("eagle-pipeline-base-")
+        )
+        template_meta = doc["spec"]["template"]["metadata"]
+        template_meta.setdefault("annotations", {})["obstack.io/ingest-config"] = "INGESTCHECKSUM"
         ingest = next(x for x in pod["containers"] if x["name"] == "ingest-vector")
         ingest["volumeMounts"].append(
             {"name": "receiver-tls", "mountPath": "/run/receiver", "readOnly": True}
@@ -177,6 +186,10 @@ for doc in docs:
         "AUTHREGISTRYPLACE",
         """'{{ if .Values.tenant }}{"main":{"url":"https://ingest.{{ .Values.domain }}:{{ .Values.port }}","tenants":["{{ .Values.tenant }}"]{{ if ne .Values.mode "public" }},"ca_cert_file":"/run/trust/ca.crt"{{ end }}}}{{ else }}{}{{ end }}'""",
     )
+    raw = raw.replace("BATCHSECONDSPLACE", '{{ ternary 0.05 1 (eq .Values.mode "local") }}')
+    if kind == "StatefulSet" and name == "eagle-pipeline":
+        checksum = f'{{{{ include (print $.Template.BasePath "/configmap-{base}.yaml") . | sha256sum }}}}'
+        raw = raw.replace("INGESTCHECKSUM", checksum)
     for key in images.values():
         raw = raw.replace(
             "IMAGEPLACE" + key, "{{ .Values.images." + key + " | quote }}"

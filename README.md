@@ -28,6 +28,8 @@ Use an x86-64 Linux host with single-node k3s, a working kubectl context, Traefi
 
 This command checks the cluster identity, builds all product images from committed source on this host, imports them into local k3s, creates workstation TLS credentials, installs the stack and submits signed telemetry. Local Eagle and Bee report `"licman": false` from their compiled binaries. The release manifest is in `~/.local/state/obstackctl-release/local.json`. The compiler cache and per-component build logs survive retries. The local image prefix is `localhost/obstack-dev`. Bee runs separately on a monitored host.
 
+The local Vector pipeline flushes its telemetry sinks after 50 ms. The host agent waits for the receiver’s acknowledgement before sending the next queued batch. The shorter interval lets a single development node catch up after a cluster restart. The public profile uses a one-second interval.
+
 The example uses the `default` kubectl context and the namespace `obstack-test`. Set `context`, `domain`, `namespace`, `email` and the Traefik HTTPS service `port` for another installation. The local setup maps the three installation hostnames to loopback and creates a separate Firefox profile.
 
 ```sh

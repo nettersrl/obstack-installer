@@ -13,6 +13,8 @@ spec:
     metadata:
       labels:
         app: eagle-pipeline
+      annotations:
+        obstack.io/ingest-config: {{ include (print $.Template.BasePath "/configmap-eagle-pipeline-base-f94g22mt44.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
       containers:
