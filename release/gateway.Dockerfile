@@ -1,4 +1,4 @@
-FROM rust:1.97-slim AS build
+FROM rust:1.100.1-slim AS build
 WORKDIR /src
 COPY backend/ backend/
 WORKDIR /src/backend

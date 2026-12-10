@@ -16,7 +16,7 @@ cp examples/public.toml install.toml
 ./obstack public install.toml --license-key-file /private/obstack-license-key
 ```
 
-The publisher uses a pinned key and detached signatures without a public transparency log. Public mode verifies the signed release and component digests before installation. It stores the operator-supplied key in a namespace Secret mounted by the Eagle API. Each running API pod uses its Kubernetes UID to acquire its own signed Licman lease before listening. The Licman watchdog renews the lease while the replica is active and terminates the process on denial or expiry. After a pod stops, its reservation expires within 90 seconds. Each Bee node has its own activation. Public endpoint TLS uses the configured ClusterIssuer. Auth continues to authorize console and agent requests.
+The publisher uses a pinned key and detached signatures without a public transparency log. Public mode verifies the signed release and component digests before installation. It stores the operator-supplied key in a namespace Secret mounted by the Eagle API. Each API pod uses its Kubernetes UID to acquire a signed Licman lease before listening. When an authenticated human uses Eagle, the API requests admission and reports a pseudonymous tenant/user identifier to Licman. Sessions and replicas sharing that identity consume one active-user seat. Idle browser tabs stop renewing the seat after five minutes. A disconnected replica's last reservation expires within 90 seconds. Licman rejects admissions above the purchased capacity. Each Bee node has its own activation. Public endpoint TLS uses the configured ClusterIssuer. Auth continues to authorize console and agent requests.
 
 ## Developer workstation
 
