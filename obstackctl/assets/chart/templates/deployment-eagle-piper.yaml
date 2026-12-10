@@ -72,6 +72,13 @@ spec:
             - ALL
           readOnlyRootFilesystem: true
         imagePullPolicy: IfNotPresent
+        args:
+        - --config
+        - /run/piper/piper.toml
+        volumeMounts:
+        - name: reader-config
+          mountPath: /run/piper
+          readOnly: true
       securityContext:
         fsGroup: 10001
         runAsGroup: 10001
@@ -79,4 +86,8 @@ spec:
         runAsUser: 10001
         seccompProfile:
           type: RuntimeDefault
+      volumes:
+      - name: reader-config
+        secret:
+          secretName: piper-config
 {{- end }}

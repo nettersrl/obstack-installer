@@ -1,0 +1,38 @@
+{{- if ge (int .Values.phase) 2 }}
+apiVersion: traefik.io/v1alpha1
+kind: TLSOption
+metadata: {name: workstation}
+spec:
+  minVersion: VersionTLS12
+  clientAuth: {secretNames: [client-ca], clientAuthType: RequireAndVerifyClientCert}
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata: {name: forgejo}
+spec:
+  serverName: git.{{ .Values.domain }}
+  rootCAsSecrets: [client-ca]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata: {name: obstack}
+spec:
+  entryPoints: [websecure]
+  tls: {secretName: eagle-public-tls, options: {name: workstation}}
+  routes:
+  - match: Host(`{{ .Values.domain }}`)
+    kind: Rule
+    services: [{name: eagle-frontend, port: 80}]
+  - match: Host(`git.{{ .Values.domain }}`)
+    kind: Rule
+    services: [{name: forgejo, port: 443, scheme: https, serversTransport: forgejo}]
+  - match: Host(`{{ .Values.domain }}`) && PathPrefix(`/sre-api/`)
+    kind: Rule
+    middlewares: [{name: sre-strip}]
+    services: [{name: eaglesre, port: 8090}]
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: {name: sre-strip}
+spec: {stripPrefix: {prefixes: [/sre-api]}}
+{{- end }}

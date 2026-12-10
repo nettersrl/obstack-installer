@@ -43,6 +43,10 @@ for doc in docs:
             if key:
                 c["image"] = "IMAGEPLACE" + key
                 c["imagePullPolicy"] = "IfNotPresent"
+            if name == "eagle-piper":
+                c["args"] = ["--config","/run/piper/piper.toml"]
+                pod.setdefault("volumes",[]).append({"name":"reader-config","secret":{"secretName":"piper-config"}})
+                c.setdefault("volumeMounts",[]).append({"name":"reader-config","mountPath":"/run/piper","readOnly":True})
             if name == "eagle-server":
                 c["env"].append({"name":"EAGLESRE_URL","value":"http://eaglesre:8090"})
     if kind == "Service" and name == "forgejo":
