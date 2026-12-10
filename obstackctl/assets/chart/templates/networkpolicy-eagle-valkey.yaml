@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: eagle-valkey
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: eagle-server
+    - podSelector:
+        matchLabels:
+          app: eagle-pipeline
+    ports:
+    - port: 6379
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app: valkey
+  policyTypes:
+  - Ingress

@@ -1,0 +1,19 @@
+name = "Console proxy server errors"
+description = "Three or more HTTP 5xx responses on a console API route family in five minutes. Inspect eagle-ui access and diagnostic logs for the upstream failure."
+service = "console-proxy-errors"
+
+[run]
+reads = ["logs.read"]
+
+[[triggers]]
+query = { logql = '''
+(
+    sum by (service_name, http_path) (count_over_time({service_name="eagle-ui"} | component="access" | http_path=~"/api/.*|/sre-api/.*|/v1/.*|/agent/v1/.*|/ready|/workers/ready|/health" | http_status_code=~"5[0-9][0-9]" [5m]))
+    or (0 * sum by (service_name, http_path) (count_over_time({service_name="eagle-ui"} | component="access" | http_path=~"/api/.*|/sre-api/.*|/v1/.*|/agent/v1/.*|/ready|/workers/ready|/health" [5m])))
+) and (sum by (service_name, http_path) (count_over_time({service_name="eagle-ui"} | component="access" | http_path=~"/api/.*|/sre-api/.*|/v1/.*|/agent/v1/.*|/ready|/workers/ready|/health" [5m])) >= 3)
+''' }
+condition = ">= 3"
+every = "1m"
+for = "2m"
+severity = "S3"
+on = ["firing", "resolved"]

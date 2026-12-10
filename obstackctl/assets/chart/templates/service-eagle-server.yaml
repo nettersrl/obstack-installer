@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: eagle-server
+spec:
+  ports:
+  - name: api
+    port: 8080
+    targetPort: api
+  selector:
+    app: eagle-server

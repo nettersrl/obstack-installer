@@ -1,0 +1,14 @@
+apiVersion: v1
+data:
+  filer.toml: '# Keep bucket/object metadata on the same persistent volume as data chunks.
+
+    [leveldb2]
+
+    enabled = true
+
+    dir = "/data/filerldb2"
+
+    '
+kind: ConfigMap
+metadata:
+  name: eagle-s3-config-868ftd6gtg

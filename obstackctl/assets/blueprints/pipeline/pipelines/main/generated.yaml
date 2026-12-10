@@ -1,0 +1,14 @@
+# No tenant is trusted until an operator registers guards in Eagle.
+transforms:
+  eagle_guard_empty:
+    type: filter
+    inputs: [eagle_logs_flatten, eagle_spans_flatten, eagle_metrics_flatten]
+    condition: 'false'
+  eagle_rules_vrl_empty:
+    type: filter
+    inputs: [eagle_guard_empty]
+    condition: 'false'
+  eagle_vrl_revision:
+    type: remap
+    inputs: [eagle_hb_logs]
+    source: '.vrl_rev = "local-empty"'

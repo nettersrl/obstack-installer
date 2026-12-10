@@ -1,0 +1,13 @@
+name = "Host memory pressure"
+description = "High used memory per managed host."
+service = "host-memory-pressure"
+
+[run]
+reads = ["metrics.read"]
+
+[[triggers]]
+query = { promql = "max by (host_id) (system_memory_utilization_ratio{state=\"used\"})" }
+condition = "> 0.9"
+every = "1m"
+for = "10m"
+on = ["firing", "resolved"]

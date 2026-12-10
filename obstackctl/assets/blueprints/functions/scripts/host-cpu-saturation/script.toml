@@ -1,0 +1,13 @@
+name = "Host CPU saturation"
+description = "High non-idle CPU per managed host."
+service = "host-cpu-saturation"
+
+[run]
+reads = ["metrics.read"]
+
+[[triggers]]
+query = { promql = "1 - avg by (host_id) (system_cpu_utilization_ratio{state=\"idle\"})" }
+condition = "> 0.9"
+every = "1m"
+for = "10m"
+on = ["firing", "resolved"]

@@ -1,0 +1,8 @@
+name = "Installation ingest acceptance"
+description = "Verify delivery of a tagged OTLP log from the authenticated installation publisher."
+service = "eagle-ingest-acceptance"
+
+[[triggers]]
+on_ingest = { signal = "logs", engine = "lua", service = "obstack-install-canary" }
+lua = "return function(r) return r.message == 'eagle.trigger.probe' end"
+group_by = ["service_name"]

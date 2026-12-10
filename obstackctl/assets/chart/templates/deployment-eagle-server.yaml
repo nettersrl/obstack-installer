@@ -1,0 +1,200 @@
+{{- if ge (int .Values.phase) 2 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eagle-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eagle-server
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: eagle-server
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: OBSTACK_HISTORY_PIPER_URL
+          value: http://piper:8080
+        - name: OBSTACK_AUTH_URL
+          value: http://obstack-auth:8082
+        - name: OBSTACK_AUTH_SERVICE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: eagle-auth-service-token
+              name: eagle-serverless
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              key: database-url
+              name: eagle-serverless
+        - name: EAGLE_BUILDER_ENABLED
+          value: 'true'
+        - name: OBSTACK_AUTH_DISPATCH_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: dispatch-token
+              name: eagle-serverless
+        - name: EAGLE_SCRIPTS_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              key: scripts-database-url
+              name: eagle-serverless
+        - name: EAGLE_VALKEY_URL
+          valueFrom:
+            secretKeyRef:
+              key: valkey-url
+              name: eagle-serverless
+        - name: EAGLE_VAULT_ROLE_ID
+          valueFrom:
+            secretKeyRef:
+              key: vault-role-id
+              name: eagle-serverless
+        - name: EAGLE_VAULT_SECRET_ID
+          valueFrom:
+            secretKeyRef:
+              key: vault-secret-id
+              name: eagle-serverless
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              key: aws-access-key-id
+              name: eagle-serverless
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              key: aws-secret-access-key
+              name: eagle-serverless
+        - name: PIPER_URL
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_URL
+              name: eagle-config
+        - name: PIPER_NAMESPACE
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_NAMESPACE
+              name: eagle-config
+        - name: EAGLE_PUBLIC_URL
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_PUBLIC_URL
+              name: eagle-config
+        - name: EAGLE_EGRESS_ALLOW_CIDRS
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_EGRESS_ALLOW_CIDRS
+              name: eagle-config
+        - name: EAGLE_ARTIFACTS_URL
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_ARTIFACTS_URL
+              name: eagle-config
+        - name: EAGLE_ARTIFACTS_REGION
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_ARTIFACTS_REGION
+              name: eagle-config
+        - name: EAGLE_BOOTSTRAP_TENANT
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_BOOTSTRAP_TENANT
+              name: eagle-config
+        - name: EAGLE_BOOTSTRAP_NAMESPACE
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_NAMESPACE
+              name: eagle-config
+        - name: BIND_ADDR
+          value: 0.0.0.0:8080
+        - name: EAGLE_INTERNAL_BIND
+          value: 0.0.0.0:8081
+        - name: EAGLE_BROKER_URL
+          value: http://eagle-broker:8081/broker
+        - name: EAGLE_FUNCTIONS_URL
+          value: http://eagle-functions:9000
+        - name: EAGLE_SCRIPTS_DB_QUOTA_MB
+          value: '256'
+        - name: EAGLE_VAULT_ADDR
+          value: https://vault:8200
+        - name: EAGLE_VAULT_AUTH
+          value: approle
+        - name: EAGLE_VAULT_KV_MOUNT
+          value: eagle
+        - name: EAGLE_ARTIFACTS_ENDPOINT
+          value: http://artifacts:8333
+        - name: EAGLE_GIT_CACHE_DIR
+          value: /var/cache/eagle/git
+        - name: SSL_CERT_FILE
+          value: /run/eagle-trust/ca-bundle.pem
+        - name: EAGLESRE_URL
+          value: http://eaglesre:8090
+        image: {{ .Values.images.api | quote }}
+        name: api
+        ports:
+        - containerPort: 8080
+          name: api
+        - containerPort: 8081
+          name: broker
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: api
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: '2'
+            memory: 2Gi
+          requests:
+            cpu: 250m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 60
+          httpGet:
+            path: /ready
+            port: api
+          periodSeconds: 5
+        volumeMounts:
+        - mountPath: /var/cache/eagle/git
+          name: git
+          readOnly: false
+        - mountPath: /run/eagle-trust
+          name: trust
+          readOnly: true
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+        imagePullPolicy: IfNotPresent
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 120
+      volumes:
+      - name: git
+        persistentVolumeClaim:
+          claimName: eagle-git
+      - name: trust
+        secret:
+          secretName: eagle-trust
+      - emptyDir:
+          sizeLimit: 256Mi
+        name: scratch
+      hostAliases:
+      - ip: {{ .Values.gitServiceIP }}
+        hostnames:
+        - git.{{ .Values.domain }}
+{{- end }}

@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: eagle-forgejo
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: eagle-server
+    - podSelector:
+        matchLabels:
+          app: obstack-auth
+    - podSelector:
+        matchLabels:
+          app: eagle-pipeline
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: traefik
+    ports:
+    - port: 3000
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app: forgejo
+  policyTypes:
+  - Ingress

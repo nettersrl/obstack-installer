@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: artifacts
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: artifacts
+  serviceName: artifacts
+  template:
+    metadata:
+      labels:
+        app: artifacts
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - server
+        - -s3
+        - -dir=/data
+        - -s3.config=/etc/eagle-s3-auth/s3.json
+        image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+        name: artifacts
+        ports:
+        - containerPort: 8333
+          name: s3
+        readinessProbe:
+          tcpSocket:
+            port: s3
+        resources:
+          limits:
+            cpu: '2'
+            memory: 2Gi
+          requests:
+            cpu: 200m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /data
+          name: data
+          readOnly: false
+        - mountPath: /etc/eagle-s3-auth
+          name: config
+          readOnly: true
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+        - mountPath: /etc/seaweedfs
+          name: filer
+          readOnly: true
+        workingDir: /data
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - name: config
+        secret:
+          secretName: eagle-s3-auth
+      - emptyDir:
+          sizeLimit: 256Mi
+        name: scratch
+      - configMap:
+          name: eagle-s3-config-868ftd6gtg
+        name: filer
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 20Gi

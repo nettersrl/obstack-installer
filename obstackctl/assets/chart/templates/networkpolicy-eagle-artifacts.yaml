@@ -1,0 +1,27 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: eagle-artifacts
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: eagle-server
+    - podSelector:
+        matchLabels:
+          app: eagle-builder
+    - podSelector:
+        matchLabels:
+          app: eagle-functions
+    - podSelector:
+        matchLabels:
+          app: eagle-artifact-init
+    ports:
+    - port: 8333
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app: artifacts
+  policyTypes:
+  - Ingress

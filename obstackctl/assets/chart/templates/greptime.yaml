@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: Service
+metadata: {name: greptime}
+spec:
+  selector: {app: greptime}
+  ports: [{name: http, port: 4000}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: greptime}
+spec:
+  serviceName: greptime
+  replicas: 1
+  selector: {matchLabels: {app: greptime}}
+  template:
+    metadata: {labels: {app: greptime}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - name: greptime
+        image: greptime/greptimedb:v1.3.2@sha256:088c75184a30e2d544352f1a6a21115b40ab8600a28476d210d1bbd68f273b62
+        args: [standalone, start, "--http-addr=0.0.0.0:4000", "--grpc-bind-addr=0.0.0.0:4001", "--user-provider=static_user_provider:file:/run/greptime/users"]
+        volumeMounts:
+        - {name: data, mountPath: /greptimedb_data}
+        - {name: credentials, mountPath: /run/greptime, readOnly: true}
+        readinessProbe: {httpGet: {path: /health, port: 4000}}
+        resources: {requests: {cpu: 250m, memory: 512Mi}, limits: {cpu: "4", memory: 4Gi}}
+      volumes: [{name: credentials, secret: {secretName: greptime-users}}]
+  volumeClaimTemplates:
+  - metadata: {name: data}
+    spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 10Gi}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: greptime}
+spec:
+  podSelector: {matchLabels: {app: greptime}}
+  ingress:
+  - from: [{podSelector: {matchLabels: {app: eagle-piper}}}]
+    ports: [{port: 4000}]

@@ -1,0 +1,10 @@
+apiVersion: v1
+data:
+  OBSTACK_AUTH_COOKIE_SECURE: 'true'
+  OBSTACK_AUTH_EGRESS_ALLOW_CIDRS: {{ .Values.gitServiceIP }}/32
+  OBSTACK_AUTH_HOST_COLLECTORS: '{}'
+  OBSTACK_AUTH_HOST_PUBLIC_URL: https://{{ .Values.domain }}:{{ .Values.port }}
+  OBSTACK_AUTH_PUBLIC_URL: https://{{ .Values.domain }}:{{ .Values.port }}
+kind: ConfigMap
+metadata:
+  name: obstack-auth-config

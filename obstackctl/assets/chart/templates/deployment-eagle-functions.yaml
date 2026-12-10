@@ -1,0 +1,73 @@
+{{- if ge (int .Values.phase) 2 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eagle-functions
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: eagle-functions
+  template:
+    metadata:
+      labels:
+        app: eagle-functions
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: EAGLE_RUNTIME_AUTH_URL
+          value: http://eagle-server:8081/internal/runtime/authorize
+        - name: OBSTACK_AUTH_RUNTIME_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: runtime-token
+              name: eagle-serverless
+        image: {{ .Values.images.runtime | quote }}
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: runtime
+        name: functions
+        ports:
+        - containerPort: 9000
+          name: runtime
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: runtime
+        resources:
+          limits:
+            cpu: '2'
+            memory: 2Gi
+          requests:
+            cpu: 250m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /tmp
+          name: scratch
+        - mountPath: /var/cache/eagle/eszip
+          name: artifacts
+        imagePullPolicy: IfNotPresent
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: eagle-functions
+      volumes:
+      - emptyDir:
+          sizeLimit: 256Mi
+        name: scratch
+      - emptyDir:
+          sizeLimit: 1Gi
+        name: artifacts
+{{- end }}

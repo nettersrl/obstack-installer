@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: forgejo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: forgejo
+  serviceName: forgejo
+  template:
+    metadata:
+      labels:
+        app: forgejo
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: USER_UID
+          value: '1000'
+        - name: USER_GID
+          value: '1000'
+        - name: FORGEJO__database__DB_TYPE
+          value: sqlite3
+        - name: FORGEJO__security__INSTALL_LOCK
+          value: 'true'
+        - name: FORGEJO__service__DISABLE_REGISTRATION
+          value: 'true'
+        - name: FORGEJO__server__ROOT_URL
+          valueFrom:
+            configMapKeyRef:
+              key: FORGEJO_PUBLIC_URL
+              name: eagle-config
+        - name: FORGEJO__server__PROTOCOL
+          value: https
+        - name: FORGEJO__server__HTTP_PORT
+          value: '3000'
+        - name: FORGEJO__server__CERT_FILE
+          value: /etc/forgejo/tls/tls.crt
+        - name: FORGEJO__server__KEY_FILE
+          value: /etc/forgejo/tls/tls.key
+        - name: FORGEJO__server__DISABLE_SSH
+          value: 'true'
+        - name: FORGEJO__repository__DEFAULT_BRANCH
+          value: main
+        - name: FORGEJO__webhook__ALLOWED_HOST_LIST
+          value: eagle.example.invalid
+        image: codeberg.org/forgejo/forgejo:12.0.4
+        name: forgejo
+        ports:
+        - containerPort: 3000
+          name: https
+        readinessProbe:
+          httpGet:
+            path: /api/healthz
+            port: https
+            scheme: HTTPS
+        resources:
+          limits:
+            cpu: '2'
+            memory: 1Gi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            add:
+            - CHOWN
+            - SETUID
+            - SETGID
+            - DAC_OVERRIDE
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false
+          runAsGroup: 0
+          runAsNonRoot: false
+          runAsUser: 0
+        volumeMounts:
+        - mountPath: /data
+          name: data
+          readOnly: false
+        - mountPath: /etc/forgejo/tls
+          name: tls
+          readOnly: true
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - name: tls
+        secret:
+          secretName: eagle-forgejo-tls
+      - emptyDir:
+          sizeLimit: 256Mi
+        name: scratch
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 10Gi

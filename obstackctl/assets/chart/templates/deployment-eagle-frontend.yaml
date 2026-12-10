@@ -1,0 +1,58 @@
+{{- if ge (int .Values.phase) 2 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eagle-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eagle-frontend
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: eagle-frontend
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - image: {{ .Values.images.ui | quote }}
+        name: frontend
+        ports:
+        - containerPort: 5173
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+        resources:
+          limits:
+            cpu: 500m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+        imagePullPolicy: IfNotPresent
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - emptyDir:
+          sizeLimit: 64Mi
+        name: scratch
+{{- end }}

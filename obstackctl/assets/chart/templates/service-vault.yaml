@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: vault
+spec:
+  clusterIP: None
+  ports:
+  - name: https
+    port: 8200
+    targetPort: https
+  selector:
+    app: vault

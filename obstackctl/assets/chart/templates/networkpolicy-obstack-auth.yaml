@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: obstack-auth
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: eagle-server
+    - podSelector:
+        matchLabels:
+          app: eagle-piper
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: piper
+    - podSelector:
+        matchLabels:
+          app: eaglesre
+    - podSelector:
+        matchLabels:
+          app: eagle-ui
+    - podSelector:
+        matchLabels:
+          app: eagle-frontend
+    - podSelector:
+        matchLabels:
+          app: eagle-ingest-gateway
+    - podSelector:
+        matchLabels:
+          app: infra-agent
+    ports:
+    - port: 8082
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app: obstack-auth
+  policyTypes:
+  - Ingress

@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: eagle-vault
+spec:
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: eagle-server
+    - podSelector:
+        matchLabels:
+          app: obstack-auth
+    ports:
+    - port: 8200
+      protocol: TCP
+  podSelector:
+    matchLabels:
+      app: vault
+  policyTypes:
+  - Ingress

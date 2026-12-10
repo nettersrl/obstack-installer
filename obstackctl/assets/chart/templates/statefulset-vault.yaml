@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: vault
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vault
+  serviceName: vault
+  template:
+    metadata:
+      labels:
+        app: vault
+    spec:
+      automountServiceAccountToken: true
+      containers:
+      - args:
+        - server
+        - -config=/etc/bao/vault.hcl
+        env:
+        - name: BAO_ADDR
+          value: https://127.0.0.1:8200
+        - name: BAO_CACERT
+          value: /etc/bao/tls/ca.crt
+        image: openbao/openbao:2.7.1
+        name: vault
+        ports:
+        - containerPort: 8200
+          name: https
+        - containerPort: 8201
+          name: cluster
+        readinessProbe:
+          exec:
+            command:
+            - bao
+            - status
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: '1'
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /bao/data
+          name: data
+          readOnly: false
+        - mountPath: /etc/bao
+          name: config
+          readOnly: true
+        - mountPath: /etc/bao/tls
+          name: tls
+          readOnly: true
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+      securityContext:
+        fsGroup: 100
+        runAsGroup: 100
+        runAsNonRoot: true
+        runAsUser: 100
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: vault
+      volumes:
+      - configMap:
+          name: eagle-vault-config-2ffcmm4h6g
+        name: config
+      - name: tls
+        secret:
+          secretName: eagle-vault-tls
+      - emptyDir:
+          sizeLimit: 256Mi
+        name: scratch
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 5Gi

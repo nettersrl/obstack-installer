@@ -1,0 +1,22 @@
+apiVersion: v1
+data:
+  generated.yaml: "# No tenant is trusted until an operator registers guards in Eagle.\ntransforms:\n  eagle_guard_empty:\n\
+    \    type: filter\n    inputs: [eagle_logs_flatten, eagle_spans_flatten, eagle_metrics_flatten]\n    condition: 'false'\n\
+    \  eagle_rules_vrl_empty:\n    type: filter\n    inputs: [eagle_guard_empty]\n    condition: 'false'\n  eagle_vrl_revision:\n\
+    \    type: remap\n    inputs: [eagle_hb_logs]\n    source: '.vrl_rev = \"local-empty\"'\n"
+  inline.yaml: "transforms:\n  eagle_inline_logs:\n    type: remap\n    inputs: [otlp.logs]\n    source: '. = .'\n  eagle_inline_spans:\n\
+    \    type: remap\n    inputs: [otlp.traces]\n    source: |\n      original = .\n      resources = []\n      for_each(array(original.resourceSpans)\
+    \ ?? []) -> |_r, resource| {\n        scopes = []\n        for_each(array(resource.scopeSpans) ?? []) -> |_s, scope| {\n\
+    \          records = []\n          for_each(array(scope.spans) ?? []) -> |_x, item| {\n            item.attributes = filter(array(item.attributes)\
+    \ ?? []) -> |_i, attr| { attr.key != \"eagle.scope_attributes_json\" }\n            item.attributes = push(array!(item.attributes),\
+    \ {\"key\":\"eagle.scope_attributes_json\",\"value\":{\"stringValue\":encode_json(array(scope.scope.attributes) ?? [])}})\n\
+    \            records = push(records, item)\n          }\n          scope.spans = records\n          scopes = push(scopes,\
+    \ scope)\n        }\n        resource.scopeSpans = scopes\n        resources = push(resources, resource)\n      }\n  \
+    \    original.resourceSpans = resources\n      . = original\n  eagle_inline_metrics:\n    type: remap\n    inputs: [otlp.metrics]\n\
+    \    source: '. = .'\n  eagle_trigger_feed:\n    type: filter\n    inputs: [eagle_inline_logs]\n    condition: 'false'\n"
+  rules.lua: 'return { rev = "local-empty", rules = {} }
+
+    '
+kind: ConfigMap
+metadata:
+  name: eagle-pipeline-initial-56tcmk7bgm

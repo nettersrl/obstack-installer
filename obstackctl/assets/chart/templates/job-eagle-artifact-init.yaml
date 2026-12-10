@@ -1,0 +1,70 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eagle-artifact-init
+spec:
+  backoffLimit: 4
+  template:
+    metadata:
+      labels:
+        app: eagle-artifact-init
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - python3
+        - /init/bucket-init.py
+        env:
+        - name: EAGLE_ARTIFACTS_URL
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_ARTIFACTS_URL
+              name: eagle-config
+        - name: EAGLE_ARTIFACTS_REGION
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_ARTIFACTS_REGION
+              name: eagle-config
+        - name: EAGLE_ARTIFACTS_ENDPOINT
+          value: http://artifacts:8333
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              key: aws-access-key-id
+              name: eagle-serverless
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              key: aws-secret-access-key
+              name: eagle-serverless
+        image: python:3.13-slim
+        name: bucket-init
+        resources:
+          limits:
+            cpu: 250m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /init
+          name: script
+          readOnly: true
+      restartPolicy: OnFailure
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - configMap:
+          name: eagle-bucket-init-d745267tkc
+        name: script

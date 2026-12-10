@@ -1,0 +1,82 @@
+{{- if ge (int .Values.phase) 2 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eagle-piper
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eagle-piper
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: eagle-piper
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: PIPER_GREPTIME_WRITE_USER
+          valueFrom:
+            secretKeyRef:
+              key: greptime-write-user
+              name: eagle-serverless
+        - name: PIPER_GREPTIME_WRITE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: greptime-write-password
+              name: eagle-serverless
+        - name: PIPER_LISTEN
+          value: 0.0.0.0:8080
+        - name: PIPER_BACKEND
+          value: greptime
+        - name: PIPER_GREPTIME_URL
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_GREPTIME_URL
+              name: eagle-config
+        - name: OBSTACK_AUTH_URL
+          value: http://obstack-auth:8082
+        - name: OBSTACK_AUTH_SERVICE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: piper-auth-service-token
+              name: eagle-serverless
+        - name: PIPER_DATABASES
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_DATABASES
+              name: eagle-config
+        image: {{ .Values.images.piper | quote }}
+        name: piper
+        ports:
+        - containerPort: 8080
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: http
+        resources:
+          limits:
+            cpu: '1'
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        imagePullPolicy: IfNotPresent
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+{{- end }}

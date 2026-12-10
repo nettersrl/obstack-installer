@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: eagle-functions
+spec:
+  ports:
+  - name: runtime
+    port: 9000
+    targetPort: runtime
+  selector:
+    app: eagle-functions

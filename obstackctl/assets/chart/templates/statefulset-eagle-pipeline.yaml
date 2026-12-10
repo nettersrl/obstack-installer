@@ -1,0 +1,355 @@
+{{- if ge (int .Values.phase) 3 }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: eagle-pipeline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eagle-pipeline
+  serviceName: eagle-pipeline
+  template:
+    metadata:
+      labels:
+        app: eagle-pipeline
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: GITSYNC_REPO
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_PIPELINE_GIT_URL
+              name: eagle-config
+        - name: GITSYNC_REF
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_PIPELINE_BRANCH
+              name: eagle-config
+        - name: GITSYNC_ROOT
+          value: /git
+        - name: GITSYNC_LINK
+          value: current
+        - name: GITSYNC_PERIOD
+          value: 5s
+        - name: GITSYNC_USERNAME
+          valueFrom:
+            secretKeyRef:
+              key: pipeline-git-user
+              name: eagle-serverless
+        - name: GITSYNC_PASSWORD_FILE
+          value: /run/git-auth/password
+        - name: GIT_SSL_CAINFO
+          value: /run/eagle-trust/ca-bundle.pem
+        image: registry.k8s.io/git-sync/git-sync:v4.4.0
+        name: git-sync
+        resources:
+          limits:
+            cpu: 250m
+            memory: 128Mi
+          requests:
+            cpu: 20m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /git
+          name: git
+          readOnly: false
+        - mountPath: /run/git-auth
+          name: git-auth
+          readOnly: true
+        - mountPath: /run/eagle-trust
+          name: trust
+          readOnly: true
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+      - env:
+        - name: EAGLE_VECTOR_DATA_DIR
+          value: /var/lib/vector
+        - name: EAGLE_VALKEY_URL
+          valueFrom:
+            secretKeyRef:
+              key: vector-valkey-url
+              name: eagle-serverless
+        - name: EAGLE_PIPELINE
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_PIPELINE_NAME
+              name: eagle-config
+        - name: EAGLE_PIPELINE_PATH
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_PIPELINE_PATH
+              name: eagle-config
+        - name: EAGLE_RULES_DIR
+          value: /live/rules
+        - name: PIPER_WRITE_AUTHORIZATION
+          value: validation
+        - name: PIPER_URL
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_URL
+              name: eagle-config
+        - name: PIPER_NAMESPACE
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_NAMESPACE
+              name: eagle-config
+        - name: EAGLE_TRIGGER_VECTOR_ADDRESS
+          value: http://127.0.0.1:6000
+        - name: VECTOR_INSTANCE_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.uid
+        - name: EAGLE_GATE_REPORT_URL
+          value: http://eagle-broker:8081/internal/ingest-pipelines/$(EAGLE_PIPELINE)/report
+        - name: EAGLE_INGEST_GATE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: gate-token
+              name: eagle-serverless
+        image: {{ .Values.images.publisher | quote }}
+        name: publisher
+        resources:
+          limits:
+            cpu: '1'
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /git
+          name: git
+          readOnly: true
+        - mountPath: /live
+          name: live
+          readOnly: false
+        - mountPath: /etc/eagle/ingest-base.yaml
+          name: base
+          readOnly: true
+          subPath: ingest.yaml
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+        imagePullPolicy: IfNotPresent
+      - args:
+        - --config
+        - /etc/eagle/trigger-vector.yaml
+        - --config
+        - /live/config/*.yaml
+        - --watch-config
+        - --watch-config-method
+        - poll
+        env:
+        - name: EAGLE_VECTOR_DATA_DIR
+          value: /var/lib/vector
+        - name: EAGLE_VALKEY_URL
+          valueFrom:
+            secretKeyRef:
+              key: vector-valkey-url
+              name: eagle-serverless
+        - name: EAGLE_PIPELINE
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_PIPELINE_NAME
+              name: eagle-config
+        - name: EAGLE_PIPELINE_PATH
+          valueFrom:
+            configMapKeyRef:
+              key: EAGLE_PIPELINE_PATH
+              name: eagle-config
+        - name: EAGLE_RULES_DIR
+          value: /live/rules
+        - name: PIPER_URL
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_URL
+              name: eagle-config
+        - name: PIPER_NAMESPACE
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_NAMESPACE
+              name: eagle-config
+        - name: EAGLE_TRIGGER_VECTOR_ADDRESS
+          value: http://127.0.0.1:6000
+        - name: VECTOR_INSTANCE_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.uid
+        image: {{ .Values.images.triggers | quote }}
+        name: trigger-vector
+        ports:
+        - containerPort: 6000
+          name: tee
+        resources:
+          limits:
+            cpu: '2'
+            memory: 1Gi
+          requests:
+            cpu: 200m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /live
+          name: live
+          readOnly: true
+        - mountPath: /var/lib/vector
+          name: data
+          readOnly: false
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+        imagePullPolicy: IfNotPresent
+      - args:
+        - --dangerously-allow-env-var-interpolation
+        - --config
+        - /etc/vector/ingest.yaml
+        - --config
+        - /live/ingest/inline.yaml
+        - --watch-config
+        - --watch-config-method
+        - poll
+        env:
+        - name: PIPER_WRITE_AUTHORIZATION
+          valueFrom:
+            secretKeyRef:
+              key: piper-write-header
+              name: eagle-serverless
+        - name: PIPER_URL
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_URL
+              name: eagle-config
+        - name: PIPER_NAMESPACE
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_NAMESPACE
+              name: eagle-config
+        - name: EAGLE_TRIGGER_VECTOR_ADDRESS
+          value: http://127.0.0.1:6000
+        image: timberio/vector:0.63.0-debian@sha256:66a72f7c2ba5e0a8a188cf8d5ea50eb7f9802b24150190fed33e577eb60bba54
+        name: ingest-vector
+        ports:
+        - containerPort: 4318
+          name: otlp-http
+        - containerPort: 4317
+          name: otlp-grpc
+        readinessProbe:
+          tcpSocket:
+            port: otlp-http
+        resources:
+          limits:
+            cpu: '2'
+            memory: 1Gi
+          requests:
+            cpu: 200m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /live
+          name: live
+          readOnly: true
+        - mountPath: /etc/vector/ingest.yaml
+          name: base
+          readOnly: true
+          subPath: ingest.yaml
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+      initContainers:
+      - command:
+        - python3
+        - -c
+        - from pathlib import Path; import shutil; root=Path('/live'); [(root/d).mkdir(parents=True,exist_ok=True) for d in
+          ('config','ingest','rules')]; [shutil.copyfile('/initial/'+a,root/b) for a,b in [('generated.yaml','config/generated.yaml'),('inline.yaml','ingest/inline.yaml'),('rules.lua','rules/rules.lua')]]
+        image: python:3.13-slim
+        name: initial-fragments
+        resources:
+          limits:
+            cpu: 100m
+            memory: 64Mi
+          requests:
+            cpu: 10m
+            memory: 16Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /initial
+          name: initial
+          readOnly: true
+        - mountPath: /live
+          name: live
+          readOnly: false
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - emptyDir:
+          sizeLimit: 1Gi
+        name: git
+      - emptyDir:
+          sizeLimit: 64Mi
+        name: live
+      - emptyDir:
+          sizeLimit: 128Mi
+        name: scratch
+      - configMap:
+          name: eagle-pipeline-base-f94g22mt44
+        name: base
+      - configMap:
+          name: eagle-pipeline-initial-56tcmk7bgm
+        name: initial
+      - name: trust
+        secret:
+          secretName: eagle-trust
+      - name: git-auth
+        secret:
+          items:
+          - key: pipeline-git-password
+            path: password
+          secretName: eagle-serverless
+      hostAliases:
+      - ip: {{ .Values.gitServiceIP }}
+        hostnames:
+        - git.{{ .Values.domain }}
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 2Gi
+{{- end }}

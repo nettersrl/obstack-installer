@@ -1,0 +1,13 @@
+name = "HTTP server latency"
+description = "Mean HTTP server duration in seconds per service, with at least 20 requests in five minutes."
+service = "http-mean-latency"
+
+[run]
+reads = ["metrics.read"]
+
+[[triggers]]
+query = { promql = "(sum by (service_name) (rate(obstack_bee_application_request_duration_seconds_sum{protocol=\"http\",span_kind=\"server\"}[5m])) / sum by (service_name) (rate(obstack_bee_application_request_duration_seconds_count{protocol=\"http\",span_kind=\"server\"}[5m]))) and (sum by (service_name) (increase(obstack_bee_application_requests_total{protocol=\"http\",span_kind=\"server\"}[5m])) >= 20)" }
+condition = "> 1"
+every = "1m"
+for = "5m"
+on = ["firing", "resolved"]

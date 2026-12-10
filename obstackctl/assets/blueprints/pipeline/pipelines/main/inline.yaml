@@ -1,0 +1,36 @@
+transforms:
+  eagle_inline_logs:
+    type: remap
+    inputs: [otlp.logs]
+    source: '. = .'
+  eagle_inline_spans:
+    type: remap
+    inputs: [otlp.traces]
+    source: |
+      original = .
+      resources = []
+      for_each(array(original.resourceSpans) ?? []) -> |_r, resource| {
+        scopes = []
+        for_each(array(resource.scopeSpans) ?? []) -> |_s, scope| {
+          records = []
+          for_each(array(scope.spans) ?? []) -> |_x, item| {
+            item.attributes = filter(array(item.attributes) ?? []) -> |_i, attr| { attr.key != "eagle.scope_attributes_json" }
+            item.attributes = push(array!(item.attributes), {"key":"eagle.scope_attributes_json","value":{"stringValue":encode_json(array(scope.scope.attributes) ?? [])}})
+            records = push(records, item)
+          }
+          scope.spans = records
+          scopes = push(scopes, scope)
+        }
+        resource.scopeSpans = scopes
+        resources = push(resources, resource)
+      }
+      original.resourceSpans = resources
+      . = original
+  eagle_inline_metrics:
+    type: remap
+    inputs: [otlp.metrics]
+    source: '. = .'
+  eagle_trigger_feed:
+    type: filter
+    inputs: [eagle_inline_logs]
+    condition: 'false'

@@ -1,0 +1,63 @@
+{{- if ge (int .Values.phase) 2 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eagle-builder
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eagle-builder
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: eagle-builder
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: BUILDER_EAGLE_URL
+          value: http://eagle-broker:8081
+        - name: BUILDER_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: builder-token
+              name: eagle-serverless
+        - name: BUILDER_RUNTIME_VERSION
+          value: edge-runtime-1.77.8/sdk-9
+        - name: BUILDER_OFFLINE
+          value: 'true'
+        image: {{ .Values.images.builder | quote }}
+        name: builder
+        resources:
+          limits:
+            cpu: '2'
+            memory: 2Gi
+          requests:
+            cpu: 250m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /tmp
+          name: scratch
+          readOnly: false
+        imagePullPolicy: IfNotPresent
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - emptyDir:
+          sizeLimit: 1Gi
+        name: scratch
+{{- end }}

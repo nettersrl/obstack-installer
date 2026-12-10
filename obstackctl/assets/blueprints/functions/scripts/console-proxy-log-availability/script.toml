@@ -1,0 +1,14 @@
+name = "Console proxy access logs missing"
+description = "The nginx readiness probe normally generates an access record every ten seconds. Check the UI pod, proxy-logs sidecar, Piper writer credential and destination when records stop."
+service = "console-proxy-log-availability"
+
+[run]
+reads = ["logs.read"]
+
+[[triggers]]
+query = { logql = 'sum(absent_over_time({service_name="eagle-ui"} | component="access" [5m])) or (0 * sum(count_over_time({service_name="eagle-ui"} | component="access" [5m])))' }
+condition = "> 0"
+every = "1m"
+for = "2m"
+severity = "S3"
+on = ["firing", "resolved"]

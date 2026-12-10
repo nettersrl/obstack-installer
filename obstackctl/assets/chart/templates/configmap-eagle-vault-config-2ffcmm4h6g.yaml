@@ -1,0 +1,50 @@
+apiVersion: v1
+data:
+  auth-policy.hcl: "path \"obstack-auth/data/deployments/eagle/smtp\" {\n  capabilities = [\"read\"]\n}\n# KV v2 mount is\
+    \ provisioned by the operator, never by the service.\npath \"obstack-auth/data/deployments/eaglesre/*\" {\n  capabilities\
+    \ = [\"read\"]\n}\npath \"obstack-auth/data/chat-proofs/*\" {\n  capabilities = [\"create\", \"read\", \"update\"]\n}\n\
+    path \"obstack-auth/metadata/chat-proofs/*\" {\n  capabilities = [\"delete\"]\n}\npath \"obstack-auth/data/signing/*\"\
+    \ {\n  capabilities = [\"create\", \"read\", \"update\"]\n}\npath \"obstack-auth/data/services\" {\n  capabilities = [\"\
+    read\"]\n}\npath \"obstack-auth/data/bootstrap\" {\n  capabilities = [\"read\"]\n}\npath \"obstack-auth/data/providers/*\"\
+    \ {\n  capabilities = [\"read\"]\n}\npath \"obstack-auth/data/signed-webhooks/*\" {\n  capabilities = [\"create\", \"\
+    read\", \"update\"]\n}\npath \"obstack-auth/metadata/signed-webhooks/*\" {\n  capabilities = [\"delete\"]\n}\npath \"\
+    obstack-auth/data/oauth-apps/*\" {\n  capabilities = [\"create\", \"read\", \"update\"]\n}\npath \"obstack-auth/metadata/oauth-apps/*\"\
+    \ {\n  capabilities = [\"delete\"]\n}\npath \"obstack-auth/data/integration-credentials/*\" {\n  capabilities = [\"create\"\
+    , \"read\", \"update\"]\n}\npath \"obstack-auth/metadata/integration-credentials/*\" {\n  capabilities = [\"delete\"]\n\
+    }\npath \"obstack-auth/data/oauth-flows/*\" {\n  capabilities = [\"create\", \"read\", \"update\"]\n}\npath \"obstack-auth/metadata/oauth-flows/*\"\
+    \ {\n  capabilities = [\"delete\"]\n}\npath \"obstack-auth/data/git-credentials/*\" {\n  capabilities = [\"create\", \"\
+    read\", \"update\"]\n}\npath \"obstack-auth/metadata/git-credentials/*\" {\n  capabilities = [\"delete\"]\n}\n\npath \"\
+    obstack-auth/data/managed-git/*\" {\n  capabilities = [\"create\", \"read\", \"update\"]\n}\npath \"obstack-auth/metadata/managed-git/*\"\
+    \ {\n  capabilities = [\"delete\"]\n}\n\npath \"obstack-auth/data/sre-providers/*\" {\n  capabilities = [\"create\", \"\
+    read\", \"update\"]\n}\npath \"obstack-auth/metadata/sre-providers/*\" {\n  capabilities = [\"delete\"]\n}\n\npath \"\
+    obstack-auth/data/companion/*\" {\n  capabilities = [\"create\", \"read\", \"update\"]\n}\npath \"obstack-auth/metadata/companion/*\"\
+    \ {\n  capabilities = [\"delete\"]\n}\n\npath \"obstack-auth/data/notifications/*\" {\n  capabilities = [\"create\", \"\
+    read\", \"update\"]\n}\npath \"obstack-auth/metadata/notifications/*\" {\n  capabilities = [\"delete\"]\n}\n"
+  eagle-policy.hcl: '# Scope the Eagle service to its dedicated KV v2 mount only.
+
+    path "eagle/data/*" { capabilities = ["create", "read", "update", "delete"] }
+
+    path "eagle/metadata/*" { capabilities = ["read", "list", "delete"] }
+
+    path "eagle/delete/*" { capabilities = ["update"] }
+
+    path "eagle/destroy/*" { capabilities = ["update"] }
+
+    # Operators provision telemetry credentials; Eagle only resolves them.
+
+    path "eagle/data/telemetry/*" { capabilities = ["read"] }
+
+    path "eagle/metadata/telemetry/*" { capabilities = ["read", "list"] }
+
+    path "eagle/delete/telemetry/*" { capabilities = ["deny"] }
+
+    path "eagle/destroy/telemetry/*" { capabilities = ["deny"] }
+
+    '
+  vault.hcl: "ui = true\ndisable_mlock = true\nstorage \"raft\" {\n  path = \"/bao/data\"\n  node_id = \"eagle-bao-0\"\n}\n\
+    listener \"tcp\" {\n  address = \"0.0.0.0:8200\"\n  cluster_address = \"0.0.0.0:8201\"\n  tls_cert_file = \"/etc/bao/tls/tls.crt\"\
+    \n  tls_key_file = \"/etc/bao/tls/tls.key\"\n}\napi_addr = \"https://vault:8200\"\ncluster_addr = \"https://vault:8201\"\
+    \n"
+kind: ConfigMap
+metadata:
+  name: eagle-vault-config-2ffcmm4h6g

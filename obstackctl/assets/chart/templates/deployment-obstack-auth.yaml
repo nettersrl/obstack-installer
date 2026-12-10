@@ -1,0 +1,133 @@
+{{- if ge (int .Values.phase) 1 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: obstack-auth
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: obstack-auth
+  template:
+    metadata:
+      labels:
+        app: obstack-auth
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: OBSTACK_HISTORY_PIPER_URL
+          value: http://piper:8080
+        - name: OBSTACK_HISTORY_SERVICE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: history-service-token
+              name: obstack-auth
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              key: database-url
+              name: obstack-auth
+        - name: OBSTACK_AUTH_PUBLIC_URL
+          valueFrom:
+            configMapKeyRef:
+              key: OBSTACK_AUTH_PUBLIC_URL
+              name: obstack-auth-config
+        - name: OBSTACK_AUTH_COOKIE_SECURE
+          valueFrom:
+            configMapKeyRef:
+              key: OBSTACK_AUTH_COOKIE_SECURE
+              name: obstack-auth-config
+        - name: OBSTACK_AUTH_EGRESS_ALLOW_CIDRS
+          valueFrom:
+            configMapKeyRef:
+              key: OBSTACK_AUTH_EGRESS_ALLOW_CIDRS
+              name: obstack-auth-config
+        - name: OBSTACK_AUTH_HOST_PUBLIC_URL
+          valueFrom:
+            configMapKeyRef:
+              key: OBSTACK_AUTH_HOST_PUBLIC_URL
+              name: obstack-auth-config
+        - name: OBSTACK_AUTH_HOST_COLLECTORS
+          valueFrom:
+            configMapKeyRef:
+              key: OBSTACK_AUTH_HOST_COLLECTORS
+              name: obstack-auth-config
+        - name: OBSTACK_AUTH_BAO_ADDR
+          value: https://vault:8200
+        - name: OBSTACK_AUTH_BAO_AUTH
+          value: kubernetes
+        - name: OBSTACK_AUTH_BAO_ROLE
+          value: obstack-auth
+        - name: OBSTACK_AUTH_BAO_KV_MOUNT
+          value: obstack-auth
+        - name: OBSTACK_AUTH_BAO_K8S_TOKEN_PATH
+          value: /run/bao/token
+        - name: SSL_CERT_FILE
+          value: /run/trust/ca-bundle.pem
+        image: {{ .Values.images.auth | quote }}
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+        name: auth
+        ports:
+        - containerPort: 8082
+          name: http
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: http
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: '1'
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        startupProbe:
+          failureThreshold: 60
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+        volumeMounts:
+        - mountPath: /run/bao
+          name: bao-token
+          readOnly: true
+        - mountPath: /run/trust
+          name: trust
+          readOnly: true
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: obstack-auth
+      volumes:
+      - name: bao-token
+        projected:
+          sources:
+          - serviceAccountToken:
+              audience: vault
+              expirationSeconds: 3600
+              path: token
+      - name: trust
+        secret:
+          secretName: eagle-trust
+      hostAliases:
+      - ip: {{ .Values.gitServiceIP }}
+        hostnames:
+        - git.{{ .Values.domain }}
+{{- end }}

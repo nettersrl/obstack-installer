@@ -1,0 +1,19 @@
+apiVersion: v1
+data:
+  EAGLE_ARTIFACTS_REGION: us-east-1
+  EAGLE_ARTIFACTS_URL: s3://eagle-artifacts
+  EAGLE_BOOTSTRAP_TENANT: default
+  EAGLE_EGRESS_ALLOW_CIDRS: {{ .Values.gitServiceIP }}/32
+  EAGLE_PIPELINE_BRANCH: main
+  EAGLE_PIPELINE_GIT_URL: https://git.{{ .Values.domain }}:{{ .Values.port }}/obstack/pipeline.git
+  EAGLE_PIPELINE_NAME: main
+  EAGLE_PIPELINE_PATH: pipelines/main
+  EAGLE_PUBLIC_URL: https://{{ .Values.domain }}:{{ .Values.port }}
+  FORGEJO_PUBLIC_URL: https://git.{{ .Values.domain }}:{{ .Values.port }}/
+  PIPER_DATABASES: default=public
+  PIPER_GREPTIME_URL: http://greptime:4000
+  PIPER_NAMESPACE: default
+  PIPER_URL: http://piper:8080
+kind: ConfigMap
+metadata:
+  name: eagle-config

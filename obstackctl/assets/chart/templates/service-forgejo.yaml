@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: forgejo
+spec:
+  ports:
+  - name: https
+    port: 443
+    targetPort: https
+  - name: operator-https
+    port: {{ .Values.port }}
+    targetPort: https
+  selector:
+    app: forgejo

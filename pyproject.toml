@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "obstackctl"
+version = "0.1.0a1"
+requires-python = ">=3.11"
+description = "Install Obstack on Kubernetes"
+
+[project.scripts]
+obstackctl = "obstackctl.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["obstackctl"]
+
+[tool.setuptools.package-data]
+obstackctl = ["assets/**/*"]

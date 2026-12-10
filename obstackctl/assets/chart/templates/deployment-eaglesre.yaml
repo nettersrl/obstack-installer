@@ -1,0 +1,66 @@
+{{- if ge (int .Values.phase) 2 }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eaglesre
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: eaglesre
+  template:
+    metadata:
+      labels:
+        app: eaglesre
+    spec:
+      securityContext:
+        fsGroup: 10001
+      automountServiceAccountToken: false
+      dnsConfig:
+        options:
+        - name: ndots
+          value: '2'
+      containers:
+      - name: eaglesre
+        image: {{ .Values.images.sre | quote }}
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+        env:
+        - name: OBSTACK_HISTORY_PIPER_URL
+          value: http://piper:8080
+        - name: EAGLE_INTERNAL_URL
+          value: http://eagle-sre-functions:8081
+        - name: EAGLESRE_PUBLIC_URL
+          value: https://{{ .Values.domain }}:{{ .Values.port }}
+        - name: OBSTACK_AUTH_URL
+          value: http://obstack-auth:8082
+        - name: OBSTACK_AUTH_SERVICE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: eaglesre
+              key: service-token
+        - name: EAGLESRE_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: eaglesre
+              key: database-url
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8090
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: '2'
+            memory: 1Gi
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
+{{- end }}

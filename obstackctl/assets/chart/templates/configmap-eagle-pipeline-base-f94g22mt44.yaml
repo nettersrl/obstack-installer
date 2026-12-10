@@ -1,0 +1,23 @@
+apiVersion: v1
+data:
+  ingest.yaml: "data_dir: /tmp/eagle-ingest\n# Forward approved batches to Piper. The ingest key and namespace determine the\n\
+    # Greptime destination. Keep the existing buffer IDs across Vector restarts.\n\napi:\n  enabled: true\n  address: 0.0.0.0:8686\n\
+    \nsources:\n  otlp:\n    type: opentelemetry\n    decoding: { codec: otlp }\n    grpc:\n      address: 0.0.0.0:4317\n\
+    \    http:\n      address: 0.0.0.0:4318\n      keepalive:\n        max_connection_age_secs: 600\n\nsinks:\n  greptime_logs:\n\
+    \    type: opentelemetry\n    inputs: [eagle_inline_logs]\n    protocol:\n      type: http\n      uri: ${PIPER_URL}/api/ingest/otlp/logs\n\
+    \      method: post\n      compression: none\n      encoding: { codec: otlp }\n      request:\n        headers:\n    \
+    \      X-Scope-OrgID: ${PIPER_NAMESPACE}\n          Authorization: ${PIPER_WRITE_AUTHORIZATION}\n      batch: { timeout_secs:\
+    \ 1 }\n    buffer: { type: memory, when_full: block }\n\n  greptime_metrics:\n    type: opentelemetry\n    inputs: [eagle_inline_metrics]\n\
+    \    protocol:\n      type: http\n      uri: ${PIPER_URL}/api/ingest/otlp/metrics\n      method: post\n      compression:\
+    \ none\n      encoding: { codec: otlp }\n      request:\n        headers:\n          X-Scope-OrgID: ${PIPER_NAMESPACE}\n\
+    \          Authorization: ${PIPER_WRITE_AUTHORIZATION}\n      batch: { timeout_secs: 1 }\n    buffer: { type: memory,\
+    \ when_full: block }\n\n  greptime_traces:\n    type: opentelemetry\n    inputs: [eagle_inline_spans]\n    protocol:\n\
+    \      type: http\n      uri: ${PIPER_URL}/api/ingest/otlp/traces\n      method: post\n      compression: none\n     \
+    \ encoding: { codec: otlp }\n      request:\n        headers:\n          X-Scope-OrgID: ${PIPER_NAMESPACE}\n         \
+    \ Authorization: ${PIPER_WRITE_AUTHORIZATION}\n      batch: { timeout_secs: 1 }\n    buffer: { type: memory, when_full:\
+    \ block }\n\n  eagle_tee:\n    type: vector\n    inputs: [eagle_trigger_feed]\n    address: ${EAGLE_TRIGGER_VECTOR_ADDRESS}\n\
+    \    acknowledgements:\n      enabled: false\n    buffer:\n      type: memory\n      max_events: 1000\n      when_full:\
+    \ drop_newest\n"
+kind: ConfigMap
+metadata:
+  name: eagle-pipeline-base-f94g22mt44

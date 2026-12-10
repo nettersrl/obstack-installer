@@ -1,0 +1,13 @@
+name = "HTTP server error ratio"
+description = "Fraction of failed HTTP requests per service, with at least 20 requests in five minutes."
+service = "http-error-ratio"
+
+[run]
+reads = ["metrics.read"]
+
+[[triggers]]
+query = { promql = "((sum by (service_name) (rate(obstack_bee_application_errors_total{protocol=\"http\",span_kind=\"server\"}[5m])) or (0 * sum by (service_name) (rate(obstack_bee_application_requests_total{protocol=\"http\",span_kind=\"server\"}[5m])))) / sum by (service_name) (rate(obstack_bee_application_requests_total{protocol=\"http\",span_kind=\"server\"}[5m]))) and (sum by (service_name) (increase(obstack_bee_application_requests_total{protocol=\"http\",span_kind=\"server\"}[5m])) >= 20)" }
+condition = "> 0.05"
+every = "1m"
+for = "5m"
+on = ["firing", "resolved"]
