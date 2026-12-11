@@ -18,9 +18,9 @@ data:
     \      method: post\n      compression: none\n      encoding:\n        codec: otlp\n      request:\n        headers:\n\
     \          X-Scope-OrgID: ${PIPER_NAMESPACE}\n          Authorization: ${PIPER_WRITE_AUTHORIZATION}\n      batch:\n  \
     \      timeout_secs: {{ ternary 0.05 1 (eq .Values.mode "local") }}\n    buffer:\n      type: memory\n      when_full: block\n  eagle_tee:\n    type:\
-    \ vector\n    inputs:\n    - eagle_trigger_feed\n    address: ${EAGLE_TRIGGER_VECTOR_ADDRESS}\n    acknowledgements:\n\
+    \ vector\n    inputs:\n    - eagle_trigger_feed*\n    address: ${EAGLE_TRIGGER_VECTOR_ADDRESS}\n    acknowledgements:\n\
     \      enabled: false\n    buffer:\n      type: memory\n      max_events: 1000\n      when_full: drop_newest\nacknowledgements:\n\
     \  enabled: true\n"
 kind: ConfigMap
 metadata:
-  name: eagle-pipeline-base-f94g22mt44
+  name: eagle-pipeline-base-8hf7h8tmcb

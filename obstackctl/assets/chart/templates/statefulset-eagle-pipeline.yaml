@@ -14,7 +14,7 @@ spec:
       labels:
         app: eagle-pipeline
       annotations:
-        obstack.io/ingest-config: {{ include (print $.Template.BasePath "/configmap-eagle-pipeline-base-f94g22mt44.yaml") . | sha256sum }}
+        obstack.io/ingest-config: {{ include (print $.Template.BasePath "/configmap-eagle-pipeline-base-8hf7h8tmcb.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
       containers:
@@ -110,6 +110,8 @@ spec:
           valueFrom:
             fieldRef:
               fieldPath: metadata.uid
+        - name: EAGLE_INGEST_VECTOR_API
+          value: 127.0.0.1:8686
         - name: EAGLE_GATE_REPORT_URL
           value: http://eagle-broker:8081/internal/ingest-pipelines/$(EAGLE_PIPELINE)/report
         - name: EAGLE_INGEST_GATE_TOKEN
@@ -330,7 +332,7 @@ spec:
           sizeLimit: 128Mi
         name: scratch
       - configMap:
-          name: eagle-pipeline-base-f94g22mt44
+          name: eagle-pipeline-base-8hf7h8tmcb
         name: base
       - configMap:
           name: eagle-pipeline-initial-56tcmk7bgm
