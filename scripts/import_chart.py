@@ -31,6 +31,13 @@ images = {
     "eagle-vector-triggers": "triggers",
 }
 # Stable templates keep all secret values outside Helm release history.
+# The console's starting points for security monitors are also what an
+# installation creates, so the two cannot drift apart.
+security = root / "obstackctl/assets/blueprints/security"
+security.mkdir(exist_ok=True)
+(security / "monitors.json").write_bytes(
+    (eagle / "frontend/src/features/monitors/securityMonitors.json").read_bytes()
+)
 for doc in docs:
     name = doc["metadata"]["name"]
     kind = doc["kind"]
@@ -154,7 +161,9 @@ for doc in docs:
             FORGEJO_PUBLIC_URL="https://git.DOMAINPLACE:PORTNUM/",
             EAGLE_PIPELINE_GIT_URL="https://git.DOMAINPLACE:PORTNUM/obstack/pipeline.git",
             PIPER_NAMESPACE="default",
-            PIPER_DATABASES="default=public",
+            # Host security history has its own namespace and database.
+            PIPER_SECURITY_NAMESPACE="security",
+            PIPER_DATABASES="default=public,security=obstack_security",
             EAGLE_BOOTSTRAP_TENANT="default",
             PIPER_GREPTIME_URL="http://greptime:4000",
             EAGLE_EGRESS_ALLOW_CIDRS="GITSERVICE/32",

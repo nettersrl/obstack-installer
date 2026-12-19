@@ -13,6 +13,10 @@ from .cluster import ASSETS, run, save
 from .foundation import app_secret
 
 
+# The chart maps this namespace to the obstack_security database.
+SECURITY_NAMESPACE = "security"
+
+
 class API:
     def __init__(self, url, tls=None):
         self.url = url
@@ -179,6 +183,7 @@ def vault_setup(c, p, extra, email):
             ]
             a.headers["Authorization"] = "Bearer " + token
             tenant = a.call("/api/me")["tenant_id"]
+            security_namespace(a, tenant)
             for name, scopes in [
                 (
                     "connection",
@@ -193,6 +198,10 @@ def vault_setup(c, p, extra, email):
                     ],
                 ),
                 ("pipeline", ["telemetry.write"]),
+                (
+                    "security",
+                    ["security.read", "logs.read", "metrics.read", "telemetry.write"],
+                ),
             ]:
                 receipt = c.state / (name + "-key.json")
                 if not receipt.exists():
@@ -231,9 +240,11 @@ def vault_setup(c, p, extra, email):
                 binding = json.loads(receipt.read_text())
                 if binding["tenant"] != tenant:
                     raise ValueError("Stored key belongs to a different tenant")
-                if name == "connection":
+                if name in ("connection", "security"):
                     seed(
-                        "/v1/eagle/data/telemetry/" + tenant + "/piper",
+                        "/v1/eagle/data/telemetry/"
+                        + tenant
+                        + ("/piper" if name == "connection" else "/piper-security"),
                         {"credential": binding["credential"]},
                     )
                 else:
@@ -244,12 +255,36 @@ def vault_setup(c, p, extra, email):
     return tenant
 
 
+def security_namespace(a, tenant):
+    """Name the tenant's security partition. Auth lists it only with security.read."""
+    current = next(t for t in a.call("/api/admin/tenants") if t["id"] == tenant)
+    if current.get("security_namespace") == SECURITY_NAMESPACE:
+        return
+    if current.get("security_namespace"):
+        raise RuntimeError("Tenant already has a different security namespace")
+    a.call(
+        "/api/admin/tenants/" + tenant,
+        {
+            "name": current["name"],
+            "namespaces": current["namespaces"],
+            "suspended": current["suspended_at"] is not None,
+            "security_namespace": SECURITY_NAMESPACE,
+        },
+        "PUT",
+    )
+
+
 def schema(c, p):
     c.wait("statefulset/greptime")
     with c.forward("pod/greptime-0", 4000) as host:
         auth = base64.b64encode(("writer:" + p["writer"]).encode()).decode()
         for db, sql in [
             ("public", "CREATE DATABASE IF NOT EXISTS obstack_history"),
+            (
+                "public",
+                # Thirteen months: a yearly review still finds the previous year.
+                "CREATE DATABASE IF NOT EXISTS obstack_security WITH (ttl = '400d')",
+            ),
             ("obstack_history", (ASSETS / "schema/audit_events.sql").read_text()),
             ("public", (ASSETS / "schema/slo_evaluations.sql").read_text()),
         ]:

@@ -1,0 +1,23 @@
+{
+  "service": {
+    "name": "Host security",
+    "owner": "Security",
+    "auto_resolve": true,
+    "group_alerts": true
+  },
+  "prefix": "Host security · ",
+  "query": "sum by (host_name) (sum_over_time(eagle_security_events{reason=\"REASON\"}[10m])) or vector(0)",
+  "monitors": [
+    { "key": "uid0_account_added", "label": "UID 0 account added", "name": "New UID 0 account", "severity": "S1" },
+    { "key": "account_password_empty", "label": "Password removed", "name": "Account without a password", "severity": "S1" },
+    { "key": "listener_opened", "label": "Listener opened", "name": "New listening port", "severity": "S2" },
+    { "key": "kernel_module_loaded", "label": "Kernel module loaded", "name": "Kernel module loaded", "severity": "S2" },
+    { "key": "config_changed", "label": "Configuration changed", "name": "Configuration file changed", "severity": "S2" },
+    { "key": "authorized_key_added", "label": "Authorized key added", "name": "New authorized SSH key", "severity": "S2" },
+    { "key": "sudo_rule_added", "label": "Sudo rule added", "name": "New sudo rule", "severity": "S2" },
+    { "key": "sshd_setting_changed", "label": "SSH setting changed", "name": "SSH server setting changed", "severity": "S2" },
+    { "key": "suid_binary_added", "label": "Setuid binary added", "name": "New setuid binary", "severity": "S2" },
+    { "key": "service_failed", "label": "Service failed", "name": "Service failed", "severity": "S3" },
+    { "key": "gap", "label": "Security events dropped", "name": "Security events dropped", "severity": "S2" }
+  ]
+}

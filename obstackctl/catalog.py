@@ -331,3 +331,6 @@ def reconcile(c, p, extra, tenant):
     from .detectors import publish
 
     publish(c, api, ids["functions"])
+    from .security import publish as publish_security
+
+    publish_security(api, tenant)

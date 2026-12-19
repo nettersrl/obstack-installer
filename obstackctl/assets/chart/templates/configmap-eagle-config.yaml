@@ -10,9 +10,10 @@ data:
   EAGLE_PIPELINE_PATH: pipelines/main
   EAGLE_PUBLIC_URL: https://{{ .Values.domain }}:{{ .Values.port }}
   FORGEJO_PUBLIC_URL: https://git.{{ .Values.domain }}:{{ .Values.port }}/
-  PIPER_DATABASES: default=public
+  PIPER_DATABASES: default=public,security=obstack_security
   PIPER_GREPTIME_URL: http://greptime:4000
   PIPER_NAMESPACE: default
+  PIPER_SECURITY_NAMESPACE: security
   PIPER_URL: http://piper:8080
 kind: ConfigMap
 metadata:

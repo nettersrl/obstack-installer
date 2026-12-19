@@ -112,6 +112,11 @@ spec:
             configMapKeyRef:
               key: PIPER_NAMESPACE
               name: eagle-config
+        - name: PIPER_SECURITY_NAMESPACE
+          valueFrom:
+            configMapKeyRef:
+              key: PIPER_SECURITY_NAMESPACE
+              name: eagle-config
         - name: BIND_ADDR
           value: 0.0.0.0:8080
         - name: EAGLE_INTERNAL_BIND
