@@ -334,3 +334,6 @@ def reconcile(c, p, extra, tenant):
     from .security import publish as publish_security
 
     publish_security(api, tenant)
+    from .dashboards import publish as publish_dashboards
+
+    publish_dashboards(api)

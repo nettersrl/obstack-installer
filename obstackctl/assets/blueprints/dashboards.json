@@ -1,0 +1,4438 @@
+[
+ {
+  "id": "ai-observability",
+  "requirements": "Requires traces read access and OpenTelemetry GenAI spans (gen_ai.*), with token counts in gen_ai.usage.input_tokens and gen_ai.usage.output_tokens. Cost is shown only when the workload records gen_ai.usage.cost.",
+  "document": {
+   "name": "AI Observability",
+   "layout": {
+    "version": 2,
+    "description": "Monitor AI model and agent reliability, latency, token usage, recorded cost and tool calls by model, provider and service, using OpenTelemetry GenAI spans.",
+    "tabs": [
+     {
+      "id": "summary",
+      "name": "Summary"
+     },
+     {
+      "id": "latency",
+      "name": "Latency"
+     },
+     {
+      "id": "cost",
+      "name": "Cost"
+     },
+     {
+      "id": "tools",
+      "name": "Tools Usage"
+     }
+    ],
+    "panels": [
+     {
+      "id": "spans",
+      "tab_id": "summary",
+      "title": "GenAI spans",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | count_over_time()",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "sum",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 1
+     },
+     {
+      "id": "errors",
+      "tab_id": "summary",
+      "title": "Failed GenAI spans",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil && status = error} | count_over_time()",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "sum",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 1
+     },
+     {
+      "id": "p95",
+      "tab_id": "summary",
+      "title": "P95 latency",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | quantile_over_time(duration, 0.95)",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "last",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "unit": "s",
+      "step": "window"
+     },
+     {
+      "id": "input-tokens",
+      "tab_id": "summary",
+      "title": "Input tokens",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | sum_over_time(span.gen_ai.usage.input_tokens)",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "sum",
+      "x": 0,
+      "y": 1,
+      "w": 4,
+      "h": 1
+     },
+     {
+      "id": "output-tokens",
+      "tab_id": "summary",
+      "title": "Output tokens",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | sum_over_time(span.gen_ai.usage.output_tokens)",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "sum",
+      "x": 4,
+      "y": 1,
+      "w": 4,
+      "h": 1
+     },
+     {
+      "id": "cost",
+      "tab_id": "summary",
+      "title": "Recorded cost",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | sum_over_time(span.gen_ai.usage.cost)",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "sum",
+      "x": 8,
+      "y": 1,
+      "w": 4,
+      "h": 1,
+      "unit": "$"
+     },
+     {
+      "id": "status",
+      "tab_id": "summary",
+      "title": "Spans by status",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | count_over_time() by (status)",
+      "trace_query": "metrics",
+      "viz": "bar",
+      "reducer": "sum",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "error-types",
+      "tab_id": "summary",
+      "title": "Failures by error type",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil && status = error} | count_over_time() by (span.error.type)",
+      "trace_query": "metrics",
+      "viz": "bar",
+      "reducer": "sum",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "service-calls",
+      "tab_id": "summary",
+      "title": "GenAI spans by service",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | count_over_time() by (resource.service.name)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "sum",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "service-errors",
+      "tab_id": "summary",
+      "title": "Failed GenAI spans by service",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil && status = error} | count_over_time() by (resource.service.name, span.gen_ai.provider.name)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "sum",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "latency-0.5",
+      "tab_id": "latency",
+      "title": "P50 latency",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | quantile_over_time(duration, 0.5)",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "last",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "unit": "s",
+      "step": "window"
+     },
+     {
+      "id": "latency-0.95",
+      "tab_id": "latency",
+      "title": "P95 latency",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | quantile_over_time(duration, 0.95)",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "last",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "unit": "s",
+      "step": "window"
+     },
+     {
+      "id": "latency-0.99",
+      "tab_id": "latency",
+      "title": "P99 latency",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | quantile_over_time(duration, 0.99)",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "last",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 1,
+      "unit": "s",
+      "step": "window"
+     },
+     {
+      "id": "latency-trend",
+      "tab_id": "latency",
+      "title": "P95 latency over time",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | quantile_over_time(duration, 0.95)",
+      "trace_query": "metrics",
+      "viz": "timeseries",
+      "reducer": "sum",
+      "x": 0,
+      "y": 1,
+      "w": 12,
+      "h": 2,
+      "unit": "s"
+     },
+     {
+      "id": "model-latency",
+      "tab_id": "latency",
+      "title": "P95 latency by model",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | quantile_over_time(duration, 0.95) by (span.gen_ai.request.model)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "last",
+      "x": 0,
+      "y": 3,
+      "w": 6,
+      "h": 2,
+      "unit": "s",
+      "step": "window"
+     },
+     {
+      "id": "service-latency",
+      "tab_id": "latency",
+      "title": "P95 latency by service",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | quantile_over_time(duration, 0.95) by (resource.service.name)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "last",
+      "x": 6,
+      "y": 3,
+      "w": 6,
+      "h": 2,
+      "unit": "s",
+      "step": "window"
+     },
+     {
+      "id": "model-cost",
+      "tab_id": "cost",
+      "title": "Recorded cost by model",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | sum_over_time(span.gen_ai.usage.cost) by (span.gen_ai.request.model)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "sum",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2,
+      "unit": "$"
+     },
+     {
+      "id": "service-cost",
+      "tab_id": "cost",
+      "title": "Recorded cost by service",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | sum_over_time(span.gen_ai.usage.cost) by (resource.service.name)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "sum",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2,
+      "unit": "$"
+     },
+     {
+      "id": "model-input",
+      "tab_id": "cost",
+      "title": "Input tokens by model",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | sum_over_time(span.gen_ai.usage.input_tokens) by (span.gen_ai.request.model)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "sum",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "model-output",
+      "tab_id": "cost",
+      "title": "Output tokens by model",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name != nil} | sum_over_time(span.gen_ai.usage.output_tokens) by (span.gen_ai.request.model)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "sum",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "tool-total",
+      "tab_id": "tools",
+      "title": "Tool calls",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name = \"execute_tool\"} | count_over_time()",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "sum",
+      "x": 0,
+      "y": 0,
+      "w": 4,
+      "h": 1
+     },
+     {
+      "id": "tool-failed",
+      "tab_id": "tools",
+      "title": "Failed tool calls",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name = \"execute_tool\" && status = error} | count_over_time()",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "sum",
+      "x": 4,
+      "y": 0,
+      "w": 4,
+      "h": 1
+     },
+     {
+      "id": "tool-unique",
+      "tab_id": "tools",
+      "title": "Tools used",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name = \"execute_tool\"} | count_over_time() by (span.gen_ai.tool.name)",
+      "trace_query": "metrics",
+      "viz": "stat",
+      "reducer": "series_count",
+      "x": 8,
+      "y": 0,
+      "w": 4,
+      "h": 1
+     },
+     {
+      "id": "tool-calls",
+      "tab_id": "tools",
+      "title": "Calls by tool",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name = \"execute_tool\"} | count_over_time() by (span.gen_ai.tool.name)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "sum",
+      "x": 0,
+      "y": 1,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "tool-errors",
+      "tab_id": "tools",
+      "title": "Failures by tool",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name = \"execute_tool\" && status = error} | count_over_time() by (span.gen_ai.tool.name)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "sum",
+      "x": 6,
+      "y": 1,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "tool-latency",
+      "tab_id": "tools",
+      "title": "P95 latency by tool",
+      "signal": "traces",
+      "query": "{span.gen_ai.operation.name = \"execute_tool\"} | quantile_over_time(duration, 0.95) by (span.gen_ai.tool.name)",
+      "trace_query": "metrics",
+      "viz": "table",
+      "reducer": "last",
+      "x": 0,
+      "y": 3,
+      "w": 12,
+      "h": 2,
+      "unit": "s",
+      "step": "window"
+     }
+    ]
+   },
+   "variables": [],
+   "time_range_default": null
+  }
+ },
+ {
+  "id": "tenant-telemetry-usage",
+  "requirements": "Requires metrics read access. Gateway panels need telemetry from a managed ingest gateway. Cardinality includes all metrics visible in this tenant.",
+  "document": {
+   "name": "Tenant Telemetry Usage",
+   "layout": {
+    "version": 2,
+    "description": "Track managed gateway traffic, collector rejections and the number of active metric series.",
+    "tabs": [
+     {
+      "id": "ingest",
+      "name": "Ingest"
+     },
+     {
+      "id": "cardinality",
+      "name": "Cardinality"
+     }
+    ],
+    "panels": [
+     {
+      "id": "bytes",
+      "title": "Received bytes per second",
+      "unit": "B/s",
+      "query": "sum by (signal) (rate(obstack_ingest_received_bytes_total[$__rate_interval]))",
+      "tab_id": "ingest",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "reducer": "last",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "throttled",
+      "title": "Throttled requests per second",
+      "unit": "requests/s",
+      "query": "sum by (signal) (rate(obstack_ingest_throttled_requests_total[$__rate_interval]))",
+      "tab_id": "ingest",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "reducer": "last",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "rejected",
+      "title": "Collector-rejected records per second",
+      "unit": "records/s",
+      "query": "sum by (signal) (rate(obstack_ingest_rejected_records_total[$__rate_interval]))",
+      "tab_id": "ingest",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "reducer": "last",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "unknown",
+      "title": "Unconfirmed requests per second",
+      "unit": "requests/s",
+      "query": "sum by (signal) (rate(obstack_ingest_unknown_requests_total[$__rate_interval]))",
+      "tab_id": "ingest",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "reducer": "last",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "received-window",
+      "title": "Received in the window by signal",
+      "unit": "B",
+      "query": "sum by (signal) (increase(obstack_ingest_received_bytes_total[$__range]))",
+      "tab_id": "ingest",
+      "signal": "metrics",
+      "viz": "table",
+      "step": "window",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "series",
+      "title": "Active metric series",
+      "query": "count({__name__=~\".+\"})",
+      "tab_id": "cardinality",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "reducer": "last",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "id": "top",
+      "title": "Metrics with the most active series",
+      "query": "topk(10, count by (__name__) ({__name__=~\".+\"}))",
+      "tab_id": "cardinality",
+      "signal": "metrics",
+      "viz": "table",
+      "step": "window",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     }
+    ]
+   },
+   "variables": [],
+   "time_range_default": null
+  }
+ },
+ {
+  "id": "mysql-overview",
+  "requirements": "Requires metrics read access and the Eagle MySQL receiver. Enable the MySQL Overview counters on each target and configure application schemas for the Schemas tab. Enable replication on each MySQL 8.0.22+ source and replica for the Replication tab. Slow queries and Query tuning also need logs read access, a MySQL logs grant and local query diagnostics.",
+  "document": {
+   "name": "MySQL Overview",
+   "layout": {
+    "version": 2,
+    "description": "Compare MySQL instances and schemas, attribute completed slow queries to accounts and clients, and inspect SQL fingerprints, scans and lock waits.",
+    "tabs": [
+     {
+      "id": "instances",
+      "name": "Overview"
+     },
+     {
+      "id": "innodb",
+      "name": "InnoDB"
+     },
+     {
+      "id": "contention",
+      "name": "Locks & redo"
+     },
+     {
+      "id": "execution",
+      "name": "Query efficiency"
+     },
+     {
+      "id": "schemas",
+      "name": "Schemas"
+     },
+     {
+      "id": "slow",
+      "name": "Slow queries"
+     },
+     {
+      "id": "tuning",
+      "name": "Query tuning"
+     },
+     {
+      "id": "replication",
+      "name": "Replication"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "instances",
+      "unit": "stmt/s",
+      "id": "queries",
+      "title": "Server statements per second",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_query_count_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "unit": "stmt/s",
+      "id": "commands",
+      "title": "Statements by command",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, command) (rate(mysql_commands_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",command=~\"select|insert|update|delete\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "id": "threads",
+      "title": "Connected and running threads",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance, kind) (mysql_threads_ratio{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=~\"connected|running\"})",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "unit": "queries/s",
+      "id": "slow",
+      "title": "Slow queries per second",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_query_slow_count_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "unit": "stmt/s",
+      "id": "questions",
+      "title": "Client statements per second",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_query_client_count_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "unit": "attempts/s",
+      "id": "connections",
+      "title": "Connection attempts",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_connection_count_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "unit": "errors/s",
+      "id": "connection-errors",
+      "title": "Connection errors by cause",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, error) (rate(mysql_connection_errors_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "unit": "B/s",
+      "id": "client-io",
+      "title": "Client network traffic",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, kind) (rate(mysql_client_network_io_bytes_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "id": "restarts",
+      "title": "Restarts in the window",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (resets(mysql_uptime_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range]))",
+      "viz": "table",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "id": "mysql-server-processes",
+      "title": "Running database processes by host",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id) (mysql_host_server_processes{eagle_producer=\"mysql\",host_id=~\"$Host\"})",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "id": "mysql-observed-instances",
+      "title": "Instances reporting uptime in the last two minutes",
+      "signal": "metrics",
+      "query": "count by (host_name, host_id) (count by (host_name, host_id, mysql_instance) (count_over_time(mysql_uptime_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\"}[2m])))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 10,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "innodb",
+      "unit": "B",
+      "id": "pool-bytes",
+      "title": "Clean and dirty buffer pool data",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance, status) (mysql_buffer_pool_usage_bytes{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "innodb",
+      "unit": "%",
+      "id": "pool-free",
+      "title": "Free buffer pool pages",
+      "signal": "metrics",
+      "query": "100 * max by (host_name, host_id, mysql_instance) (mysql_buffer_pool_pages_ratio{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=\"free\"}) / (max by (host_name, host_id, mysql_instance) (mysql_buffer_pool_pages_ratio{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=\"total\"}) > 0)",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "innodb",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "id": "pool-misses",
+      "title": "Physical reads per logical read request",
+      "signal": "metrics",
+      "query": "100 * sum by (host_name, host_id, mysql_instance) (rate(mysql_buffer_pool_operations_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",operation=\"reads\"}[$__rate_interval])) / (sum by (host_name, host_id, mysql_instance) (rate(mysql_buffer_pool_operations_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",operation=\"read_requests\"}[$__rate_interval])) > 0)",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "innodb",
+      "unit": "waits/s",
+      "id": "pool-waits",
+      "title": "Waits for a free buffer pool page",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_buffer_pool_operations_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",operation=\"wait_free\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "innodb",
+      "unit": "requests/s",
+      "id": "pool-flush",
+      "title": "Buffer pool flush requests",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_buffer_pool_page_flushes_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "innodb",
+      "unit": "ops/s",
+      "id": "io",
+      "title": "InnoDB data file I/O",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, operation) (rate(mysql_operations_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "innodb",
+      "unit": "pages/s",
+      "id": "page-ops",
+      "title": "InnoDB page activity",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, operation) (rate(mysql_page_operations_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "innodb",
+      "unit": "rows/s",
+      "id": "row-ops",
+      "title": "InnoDB rows read and changed",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, operation) (rate(mysql_row_operations_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "contention",
+      "unit": "waits/s",
+      "id": "row-locks",
+      "title": "InnoDB row lock waits",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_row_locks_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=\"waits\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "contention",
+      "unit": "ms",
+      "thresholds": [
+       {
+        "value": 50,
+        "tone": "warning"
+       },
+       {
+        "value": 500,
+        "tone": "critical"
+       }
+      ],
+      "id": "row-wait-time",
+      "title": "Mean time per row lock wait",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_row_locks_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=\"time\"}[$__rate_interval])) / (sum by (host_name, host_id, mysql_instance) (rate(mysql_row_locks_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=\"waits\"}[$__rate_interval])) > 0)",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "contention",
+      "unit": "locks/s",
+      "id": "table-locks",
+      "title": "Immediate and waited table locks",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, kind) (rate(mysql_locks_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "contention",
+      "unit": "waits/s",
+      "id": "redo-waits",
+      "title": "Redo log buffer waits",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_log_operations_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",operation=\"waits\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "contention",
+      "unit": "ops/s",
+      "id": "redo-ops",
+      "title": "Redo log writes and fsyncs",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, operation) (rate(mysql_log_operations_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",operation=~\"writes|fsyncs\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "contention",
+      "unit": "pages/s",
+      "id": "doublewrite",
+      "title": "Pages written to the doublewrite buffer",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_double_writes_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=\"pages_written\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "execution",
+      "unit": "tables/s",
+      "id": "temp-tables",
+      "title": "Internal temporary tables created",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, resource) (rate(mysql_tmp_resources_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",resource=~\"disk_tables|tables\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "execution",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 25,
+        "tone": "warning"
+       },
+       {
+        "value": 50,
+        "tone": "critical"
+       }
+      ],
+      "id": "temp-disk",
+      "title": "Internal temporary tables created on disk",
+      "signal": "metrics",
+      "query": "100 * sum by (host_name, host_id, mysql_instance) (rate(mysql_tmp_resources_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",resource=\"disk_tables\"}[$__rate_interval])) / (sum by (host_name, host_id, mysql_instance) (rate(mysql_tmp_resources_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",resource=\"tables\"}[$__rate_interval])) > 0)",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "execution",
+      "unit": "ops/s",
+      "id": "joins",
+      "title": "Select scans and join access patterns",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, kind) (rate(mysql_joins_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "execution",
+      "unit": "passes/s",
+      "id": "sort-merges",
+      "title": "Sort merge passes",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_sorts_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=\"merge_passes\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "execution",
+      "unit": "reads/s",
+      "id": "handler-reads",
+      "title": "Indexed and sequential handler reads",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, kind) (rate(mysql_handlers_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=~\"read_key|read_next|read_rnd|read_rnd_next\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "execution",
+      "unit": "opens/s",
+      "id": "opened",
+      "title": "Files and tables opened",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, kind) (rate(mysql_opened_resources_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "execution",
+      "unit": "ops/s",
+      "id": "table-cache",
+      "title": "Open table cache hits, misses and overflows",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, status) (rate(mysql_table_open_cache_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "execution",
+      "unit": "commands/s",
+      "id": "prepared",
+      "title": "Prepared statement commands",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, command) (rate(mysql_prepared_statements_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "schemas",
+      "unit": "s/s",
+      "id": "schema-load",
+      "title": "Top schemas by statement time",
+      "signal": "metrics",
+      "query": "(sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))) and on (host_name, host_id, mysql_instance, db_schema) topk(10, sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "schemas",
+      "unit": "stmt/s",
+      "id": "schema-rate",
+      "title": "Top schemas by statement throughput",
+      "signal": "metrics",
+      "query": "(sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_executions_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))) and on (host_name, host_id, mysql_instance, db_schema) topk(10, sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_executions_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "schemas",
+      "unit": "ms",
+      "id": "schema-mean",
+      "title": "Mean statement latency by active schema",
+      "signal": "metrics",
+      "query": "1000 * sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval])) / (sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_executions_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval])) > 0)",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "schemas",
+      "unit": "errors/s",
+      "id": "schema-errors",
+      "title": "Statement errors by schema",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_errors_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "schemas",
+      "unit": "stmt/s",
+      "id": "schema-list",
+      "title": "Statement rate for every configured schema",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_executions_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "table",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "schemas",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "id": "schema-failures",
+      "title": "Errors per 100 statements by active schema",
+      "signal": "metrics",
+      "query": "100 * sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_errors_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval])) / (sum by (host_name, host_id, mysql_instance, db_schema) (rate(mysql_schema_statement_executions_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval])) > 0)",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "slow",
+      "id": "slow-statements",
+      "title": "Completed slow queries with account, client and duration",
+      "signal": "logs",
+      "query": "{service_name=\"eagle.mysql.slow\"} | host_id=~\"$Host\" | mysql_instance=~\"$Instance\"",
+      "viz": "list",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 3
+     },
+     {
+      "tab_id": "slow",
+      "log_group_by": "mysql_sender",
+      "id": "slow-senders",
+      "title": "Slow query count by account and client",
+      "signal": "logs",
+      "query": "{service_name=\"eagle.mysql.slow\"} | host_id=~\"$Host\" | mysql_instance=~\"$Instance\"",
+      "viz": "table",
+      "x": 0,
+      "y": 3,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "slow",
+      "log_group_by": "db_query_shape",
+      "id": "slow-patterns",
+      "title": "Slow query count by normalized SQL",
+      "signal": "logs",
+      "query": "{service_name=\"eagle.mysql.slow\"} | host_id=~\"$Host\" | mysql_instance=~\"$Instance\" | db_query_shape!=\"\"",
+      "viz": "table",
+      "x": 6,
+      "y": 3,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "slow",
+      "id": "slow-trend",
+      "title": "Completed slow queries over time",
+      "signal": "logs",
+      "query": "{service_name=\"eagle.mysql.slow\"} | host_id=~\"$Host\" | mysql_instance=~\"$Instance\"",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 5,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "slow",
+      "id": "slow-programs",
+      "title": "Active slow sessions and reported client programs",
+      "signal": "logs",
+      "query": "{service_name=\"eagle.mysql\"} | host_id=~\"$Host\" | mysql_instance=~\"$Instance\" | mysql_event=\"active_client\"",
+      "viz": "list",
+      "x": 6,
+      "y": 5,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "tuning",
+      "id": "digest-profiles",
+      "title": "Recently active SQL fingerprints by accumulated statement time",
+      "signal": "logs",
+      "query": "{service_name=\"eagle.mysql\"} | host_id=~\"$Host\" | mysql_instance=~\"$Instance\" | mysql_event=\"digest_profile\"",
+      "viz": "list",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 3
+     },
+     {
+      "tab_id": "tuning",
+      "id": "top-query-events",
+      "title": "Fingerprints with the most statement time since the previous collection",
+      "signal": "logs",
+      "query": "{service_name=\"eagle.mysql\"} | host_id=~\"$Host\" | mysql_instance=~\"$Instance\" | mysql_event=\"db.server.top_query\"",
+      "viz": "list",
+      "x": 0,
+      "y": 3,
+      "w": 12,
+      "h": 2
+     },
+     {
+      "tab_id": "tuning",
+      "id": "current-samples",
+      "title": "Sampled statements and session details",
+      "signal": "logs",
+      "query": "{service_name=\"eagle.mysql\"} | host_id=~\"$Host\" | mysql_instance=~\"$Instance\" | mysql_event=\"db.server.query_sample\"",
+      "viz": "list",
+      "x": 0,
+      "y": 5,
+      "w": 12,
+      "h": 2
+     },
+     {
+      "tab_id": "tuning",
+      "id": "tuning-guide",
+      "title": "Investigate a query",
+      "signal": "logs",
+      "query": "",
+      "viz": "note",
+      "text": "Open a slow query to compare duration, lock time and rows examined with rows sent. Disk temporary tables, sort merge passes and sequential reads help explain expensive work. Open a fingerprint for execution count, mean and maximum latency, scans and joins since the digest counters were reset. Upstream samples can include an execution plan when the monitoring account can explain the statement.",
+      "x": 0,
+      "y": 7,
+      "w": 12,
+      "h": 1
+     },
+     {
+      "tab_id": "replication",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 30,
+        "tone": "warning"
+       },
+       {
+        "value": 300,
+        "tone": "critical"
+       }
+      ],
+      "id": "replica-lag",
+      "title": "Replica lag by channel",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance, channel) (mysql_replication_lag_seconds{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 0.5,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "id": "replica-threads",
+      "title": "Receiver and applier threads (1 = running)",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance, channel, thread, state) (mysql_replication_thread_running{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "table",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "id": "replica-io-error",
+      "title": "Last receiver error number",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance, channel) (mysql_replication_io_error{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "table",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "id": "replica-sql-error",
+      "title": "Last applier error number",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance, channel) (mysql_replication_sql_error{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "table",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "id": "replica-channels",
+      "title": "Configured inbound channels",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance) (mysql_replication_channels{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "id": "binlog-clients",
+      "title": "Connected binlog clients",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance) (mysql_replication_binlog_clients{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "step": "window",
+      "unit": "s",
+      "id": "replica-delay",
+      "title": "Configured replication delay",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance, channel) (mysql_replication_configured_delay_seconds{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "table",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "step": "window",
+      "id": "semi-status",
+      "title": "Semisync installed, enabled and operational (1 = yes)",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance, role, setting) (mysql_replication_semisync{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",setting=~\"installed|enabled|operational\"})",
+      "viz": "table",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "id": "semi-clients",
+      "title": "Connected semisync replicas",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance) (mysql_replication_semisync{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",setting=\"clients\"})",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "unit": "commits/s",
+      "id": "semi-acks",
+      "title": "Acknowledged and unacknowledged commits",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance, outcome) (rate(mysql_replication_semisync_transactions_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "id": "replication-guide",
+      "title": "Reading replication status",
+      "signal": "metrics",
+      "query": "",
+      "viz": "note",
+      "text": "Select a replica to see each incoming channel. Lag is MySQL’s Seconds_Behind_Source estimate; an undefined lag leaves a gap. A stopped receiver or applier thread shows 0, and its last error number explains why. A binlog client can be a CDC reader. For semisync on a source, enabled 1 with operational 0 means commits fell back to asynchronous replication.",
+      "x": 0,
+      "y": 10,
+      "w": 12,
+      "h": 1
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Host",
+     "key": "host_id",
+     "values": [
+      "*"
+     ]
+    },
+    {
+     "name": "Instance",
+     "key": "mysql_instance",
+     "selector": "mysql_uptime_seconds_total{eagle_producer=\"mysql\"}",
+     "values": [
+      "*"
+     ]
+    }
+   ],
+   "time_range_default": null
+  }
+ },
+ {
+  "id": "redis",
+  "requirements": "Requires metrics read access and an approved Eagle Redis receiver. Memory limit, role, replica and per-command panels need an agent version that collects them.",
+  "document": {
+   "name": "Redis",
+   "layout": {
+    "version": 2,
+    "description": "Find the Redis instance under pressure: throughput, rejected and blocked clients, CPU, memory against its limit, evictions, replication, persistence and the commands that cost the most time.",
+    "tabs": [
+     {
+      "id": "overview",
+      "name": "Overview"
+     },
+     {
+      "id": "memory",
+      "name": "Memory & Cache"
+     },
+     {
+      "id": "replication",
+      "name": "Replication & Persistence"
+     },
+     {
+      "id": "commands",
+      "name": "Commands"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "commands",
+      "title": "Commands per second",
+      "unit": "ops/s",
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_commands_processed_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "cpu",
+      "title": "CPU used (Redis runs commands on one core)",
+      "unit": "cores",
+      "thresholds": [
+       {
+        "value": 0.8,
+        "tone": "warning"
+       },
+       {
+        "value": 0.95,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_cpu_time_seconds_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\",state=~\"sys|user\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "connected",
+      "title": "Connected clients",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_clients_connected{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "rejected",
+      "title": "Rejected connections per second",
+      "unit": "connections/s",
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_connections_rejected_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "blocked",
+      "title": "Clients blocked on a list, stream or wait",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_clients_blocked{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "restarts",
+      "title": "Restarts in the window",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (resets(redis_uptime_seconds_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range]))",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "input",
+      "title": "Incoming network traffic",
+      "unit": "B/s",
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_net_input_bytes_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "output",
+      "title": "Outgoing network traffic",
+      "unit": "B/s",
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_net_output_bytes_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "maxmemory-used",
+      "title": "Memory used of maxmemory",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, redis_instance, swarm_service_name) (redis_memory_used_bytes{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}) / (max by (host_name, host_id, redis_instance, swarm_service_name) (redis_maxmemory_bytes{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}) > 0)",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "used",
+      "title": "Used memory",
+      "unit": "B",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_memory_used_bytes{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "fragmentation",
+      "title": "Memory fragmentation ratio (RSS ÷ used)",
+      "thresholds": [
+       {
+        "value": 1.5,
+        "tone": "warning"
+       },
+       {
+        "value": 2,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_memory_fragmentation_ratio{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "rss",
+      "title": "Resident memory",
+      "unit": "B",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_memory_rss_bytes{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "hit-ratio",
+      "title": "Cache hit ratio",
+      "unit": "%",
+      "query": "100 * sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_keyspace_hits_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval])) / ((sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_keyspace_hits_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval])) + sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_keyspace_misses_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))) > 0)",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "misses",
+      "title": "Cache misses per second",
+      "unit": "misses/s",
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_keyspace_misses_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "evictions",
+      "title": "Evicted keys per second",
+      "unit": "keys/s",
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_keys_evicted_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "expirations",
+      "title": "Expired keys per second",
+      "unit": "keys/s",
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_keys_expired_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "keys",
+      "title": "Keys by database",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name, db) (redis_db_keys{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "note",
+      "id": "memory-guide",
+      "title": "Read memory pressure",
+      "query": "",
+      "text": "With maxmemory set, evictions start near 100% used: a cache evicts by design, a primary data store loses keys. Without a limit, used memory grows until the host runs out. Fragmentation above 1.5 means RSS holds memory Redis no longer uses; active defragmentation or a restart returns it.",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "role",
+      "title": "Instance role (1 = current role)",
+      "step": "window",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name, role) (redis_role{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "replicas",
+      "title": "Connected replicas",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_slaves_connected{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "replication-rate",
+      "title": "Replication stream rate",
+      "unit": "B/s",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (deriv(redis_replication_offset_bytes{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "replica-offset",
+      "title": "Replica offset applied",
+      "unit": "B",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_replication_replica_offset_bytes{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "unsaved",
+      "title": "Changes since the last RDB save",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_rdb_changes_since_last_save{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "fork",
+      "title": "Latest fork duration",
+      "unit": "ms",
+      "thresholds": [
+       {
+        "value": 500,
+        "tone": "warning"
+       },
+       {
+        "value": 2000,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_latest_fork_microseconds{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}) / 1000",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "signal": "metrics",
+      "viz": "note",
+      "id": "replication-guide",
+      "title": "Read replication and persistence",
+      "query": "",
+      "w": 12,
+      "h": 1,
+      "text": "A replica whose stream rate falls below its primary's is lagging; a primary that loses connected replicas has nowhere to fail over. Unsaved changes that keep growing mean background saves are failing or disabled. Long forks pause command processing while Redis snapshots or rewrites its log.",
+      "x": 0,
+      "y": 6
+     },
+     {
+      "tab_id": "commands",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "command-calls",
+      "title": "Most called commands · window average",
+      "unit": "calls/s",
+      "step": "window",
+      "query": "topk(10, sum by (host_name, host_id, redis_instance, swarm_service_name, cmd) (rate(redis_cmd_calls_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range])))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "commands",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "command-time",
+      "title": "Commands using the most time · window average",
+      "unit": "s/s",
+      "step": "window",
+      "query": "topk(10, sum by (host_name, host_id, redis_instance, swarm_service_name, cmd) (rate(redis_cmd_usec_microseconds_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range]))) / 1e6",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "commands",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "command-p99",
+      "title": "Slowest commands · window peak P99",
+      "unit": "s",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 0.01,
+        "tone": "warning"
+       },
+       {
+        "value": 0.1,
+        "tone": "critical"
+       }
+      ],
+      "query": "topk(10, max by (host_name, host_id, redis_instance, swarm_service_name, cmd) (max_over_time(redis_cmd_latency_seconds{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\",percentile=\"p99\"}[$__range])))",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "commands",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "command-p99-trend",
+      "title": "P99 latency of the slowest commands",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 0.01,
+        "tone": "warning"
+       },
+       {
+        "value": 0.1,
+        "tone": "critical"
+       }
+      ],
+      "query": "(max by (host_name, host_id, redis_instance, swarm_service_name, cmd) (redis_cmd_latency_seconds{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\",percentile=\"p99\"})) and on (host_name, host_id, redis_instance, swarm_service_name, cmd) topk(10, max by (host_name, host_id, redis_instance, swarm_service_name, cmd) (max_over_time(redis_cmd_latency_seconds{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\",percentile=\"p99\"}[$__range])))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Host",
+     "key": "host_id",
+     "values": [
+      "*"
+     ],
+     "selector": "redis_uptime_seconds_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\"}"
+    },
+    {
+     "name": "Service",
+     "key": "swarm_service_name",
+     "values": [
+      "*"
+     ],
+     "selector": "redis_uptime_seconds_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\"}"
+    },
+    {
+     "name": "Instance",
+     "key": "redis_instance",
+     "values": [
+      "*"
+     ],
+     "selector": "redis_uptime_seconds_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\"}"
+    }
+   ],
+   "time_range_default": null
+  }
+ },
+ {
+  "id": "kvrocks",
+  "requirements": "Requires metrics read access and an approved Eagle Agent with a Redis target configured for Kvrocks.",
+  "document": {
+   "name": "Kvrocks",
+   "layout": {
+    "version": 2,
+    "description": "Compare Kvrocks instances by command activity, disk usage and RocksDB compaction pressure.",
+    "tabs": [
+     {
+      "id": "overview",
+      "name": "Overview"
+     },
+     {
+      "id": "storage",
+      "name": "RocksDB"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "commands",
+      "title": "Commands per second",
+      "unit": "ops/s",
+      "query": "sum by (host_name, host_id, swarm_service_name, kvrocks_instance) (rate(redis_commands_processed_total{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "clients",
+      "title": "Connected clients",
+      "query": "max by (host_name, host_id, swarm_service_name, kvrocks_instance) (redis_clients_connected{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "input",
+      "title": "Incoming network traffic",
+      "unit": "B/s",
+      "query": "sum by (host_name, host_id, swarm_service_name, kvrocks_instance) (rate(redis_net_input_bytes_total{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "output",
+      "title": "Outgoing network traffic",
+      "unit": "B/s",
+      "query": "sum by (host_name, host_id, swarm_service_name, kvrocks_instance) (rate(redis_net_output_bytes_total{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "database",
+      "title": "Database SST size",
+      "unit": "B",
+      "query": "max by (host_name, host_id, swarm_service_name, kvrocks_instance) (kvrocks_db_size_bytes{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "disk",
+      "title": "Filesystem used",
+      "unit": "%",
+      "query": "100 * max by (host_name, host_id, swarm_service_name, kvrocks_instance) (kvrocks_disk_used_bytes{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"}) / (max by (host_name, host_id, swarm_service_name, kvrocks_instance) (kvrocks_disk_capacity_bytes{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"}) > 0)",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "pending",
+      "title": "Pending compaction by column family",
+      "unit": "B",
+      "query": "max by (host_name, host_id, swarm_service_name, kvrocks_instance, column_family) (kvrocks_compaction_pending_bytes{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "compactions",
+      "title": "Running compactions",
+      "query": "max by (host_name, host_id, swarm_service_name, kvrocks_instance) (kvrocks_running_compactions{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "block-cache",
+      "title": "Block cache memory",
+      "unit": "B",
+      "query": "max by (host_name, host_id, swarm_service_name, kvrocks_instance) (kvrocks_block_cache_used_bytes{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "memtables",
+      "title": "Memtable memory",
+      "unit": "B",
+      "query": "max by (host_name, host_id, swarm_service_name, kvrocks_instance) (kvrocks_memtable_size_bytes{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "flushes",
+      "title": "Running flushes",
+      "query": "max by (host_name, host_id, swarm_service_name, kvrocks_instance) (kvrocks_running_flushes{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "background-errors",
+      "title": "Background errors",
+      "query": "max by (host_name, host_id, swarm_service_name, kvrocks_instance) (kvrocks_background_errors{eagle_producer=\"redis\",redis_engine=\"kvrocks\",host_id=~\"$Host\",swarm_service_name=~\"$Service\",kvrocks_instance=~\"$Instance\"})",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Host",
+     "key": "host_id",
+     "values": [
+      "*"
+     ],
+     "selector": "redis_uptime_seconds_total{eagle_producer=\"redis\",redis_engine=\"kvrocks\"}"
+    },
+    {
+     "name": "Service",
+     "key": "swarm_service_name",
+     "values": [
+      "*"
+     ],
+     "selector": "redis_uptime_seconds_total{eagle_producer=\"redis\",redis_engine=\"kvrocks\"}"
+    },
+    {
+     "name": "Instance",
+     "key": "kvrocks_instance",
+     "values": [
+      "*"
+     ],
+     "selector": "redis_uptime_seconds_total{eagle_producer=\"redis\",redis_engine=\"kvrocks\"}"
+    }
+   ],
+   "time_range_default": null
+  }
+ },
+ {
+  "id": "haproxy",
+  "requirements": "Requires metrics read access and an approved Eagle Infra Agent with an HAProxy target (stats socket). HTTP traffic and access log panels also need logs read access and the target's log_files, in HAProxy's httplog layout or a custom log-format with the same fields.",
+  "document": {
+   "name": "HAProxy",
+   "layout": {
+    "version": 2,
+    "description": "Find the frontend returning errors, the backend or server behind it, and the paths and clients driving its traffic, from HAProxy's stats socket and its parsed access log.",
+    "tabs": [
+     {
+      "id": "overview",
+      "name": "Overview"
+     },
+     {
+      "id": "traffic",
+      "name": "HTTP traffic"
+     },
+     {
+      "id": "frontends",
+      "name": "Frontends"
+     },
+     {
+      "id": "backends",
+      "name": "Backends & servers"
+     },
+     {
+      "id": "logs",
+      "name": "Access log"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "overview",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "req/s",
+      "id": "requests",
+      "title": "Requests per second by frontend",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "req/s",
+      "id": "status-classes",
+      "title": "4xx and 5xx responses per second",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name, status_code) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\",status_code=~\"4xx|5xx\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "id": "5xx-share",
+      "title": "5xx share of responses",
+      "signal": "metrics",
+      "query": "100 * sum by (host_name, haproxy_proxy_name) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\",status_code=\"5xx\"}[$__rate_interval])) / (sum by (host_name, haproxy_proxy_name) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__rate_interval])) > 0)",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 10,
+        "tone": "warning"
+       },
+       {
+        "value": 25,
+        "tone": "critical"
+       }
+      ],
+      "id": "4xx-share",
+      "title": "4xx share of responses",
+      "signal": "metrics",
+      "query": "100 * sum by (host_name, haproxy_proxy_name) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\",status_code=\"4xx\"}[$__rate_interval])) / (sum by (host_name, haproxy_proxy_name) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__rate_interval])) > 0)",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "step": "window",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "id": "5xx-window",
+      "title": "Frontends by 5xx share · window",
+      "signal": "metrics",
+      "query": "100 * sum by (host_name, haproxy_proxy_name) (increase(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\",status_code=\"5xx\"}[$__range])) / (sum by (host_name, haproxy_proxy_name) (increase(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__range])) > 0)",
+      "viz": "toplist",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "id": "session-use",
+      "title": "Sessions used of the frontend limit",
+      "signal": "metrics",
+      "query": "100 * max by (host_name, haproxy_proxy_name) (haproxy_sessions_count{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}) / (max by (host_name, haproxy_proxy_name) (haproxy_sessions_limit{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}) > 0)",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "step": "window",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "id": "servers-down",
+      "title": "Servers not UP (1 = current state)",
+      "signal": "metrics",
+      "query": "max by (host_name, haproxy_proxy_name, haproxy_service_name, haproxy_server_state) (haproxy_sessions_count{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\",haproxy_server_state!~\"UP|no check|\"} * 0 + 1)",
+      "viz": "table",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "step": "window",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "ms",
+      "thresholds": [
+       {
+        "value": 500,
+        "tone": "warning"
+       },
+       {
+        "value": 2000,
+        "tone": "critical"
+       }
+      ],
+      "id": "backend-response",
+      "title": "Slowest backends · window average response time",
+      "signal": "metrics",
+      "query": "topk(10, avg by (host_name, haproxy_proxy_name) (avg_over_time(haproxy_responses_average_time_milliseconds{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"BACKEND\"}[$__range])))",
+      "viz": "toplist",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "req/s",
+      "id": "traffic-status",
+      "title": "Responses per second by status class",
+      "signal": "metrics",
+      "query": "sum by (status_code) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "step": "window",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "top-paths",
+      "title": "Most requested paths · window",
+      "signal": "logs",
+      "query": "topk(10, sum by (url_path) (count_over_time({service_name=\"haproxy\"} | client_address!=\"\" | url_path!=\"\" [$__range])))",
+      "viz": "toplist",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "step": "window",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "top-clients",
+      "title": "Most active client IPs · window",
+      "signal": "logs",
+      "query": "topk(10, sum by (client_address) (count_over_time({service_name=\"haproxy\"} | client_address!=\"\" [$__range])))",
+      "viz": "toplist",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "clients-30m",
+      "title": "Requests per client IP in the preceding 30 minutes (top 10)",
+      "signal": "logs",
+      "query": "topk(10, sum by (client_address) (count_over_time({service_name=\"haproxy\"} | client_address!=\"\" [30m])))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 4,
+      "w": 12,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "step": "window",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "top-5xx-paths",
+      "title": "Paths with the most 5xx responses · window",
+      "signal": "logs",
+      "query": "topk(10, sum by (url_path) (count_over_time({service_name=\"haproxy\"} | client_address!=\"\" | http_response_status_code=~\"5..\" | url_path!=\"\" [$__range])))",
+      "viz": "toplist",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "step": "window",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "top-4xx-paths",
+      "title": "Paths with the most 4xx responses · window",
+      "signal": "logs",
+      "query": "topk(10, sum by (url_path) (count_over_time({service_name=\"haproxy\"} | client_address!=\"\" | http_response_status_code=~\"4..\" | url_path!=\"\" [$__range])))",
+      "viz": "toplist",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "step": "window",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "top-error-clients",
+      "title": "Client IPs receiving the most 4xx and 5xx · window",
+      "signal": "logs",
+      "query": "topk(10, sum by (client_address) (count_over_time({service_name=\"haproxy\"} | client_address!=\"\" | http_response_status_code=~\"[45]..\" [$__range])))",
+      "viz": "toplist",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "step": "window",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "methods",
+      "title": "Requests by method · window",
+      "signal": "logs",
+      "query": "sum by (http_request_method) (count_over_time({service_name=\"haproxy\"} | client_address!=\"\" [$__range]))",
+      "viz": "donut",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "traffic-guide",
+      "title": "Reading HTTP traffic",
+      "signal": "metrics",
+      "query": "",
+      "viz": "note",
+      "text": "Rates by status class come from HAProxy's own counters. Paths and clients come from access lines the agent parsed (url.path without its query string, client.address), counted by the store over the whole window. Each point of the 30-minute chart counts the 30 minutes before it, so a line's peak is that client's busiest half hour.",
+      "x": 0,
+      "y": 10,
+      "w": 12,
+      "h": 1
+     },
+     {
+      "tab_id": "frontends",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "req/s",
+      "id": "fe-requests",
+      "title": "Requests per second",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "frontends",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "id": "fe-sessions",
+      "title": "Current sessions",
+      "signal": "metrics",
+      "query": "max by (host_name, haproxy_proxy_name) (haproxy_sessions_count{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"})",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "frontends",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "req/s",
+      "id": "fe-errors",
+      "title": "Invalid requests per second",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name) (rate(haproxy_requests_errors_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "frontends",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "req/s",
+      "id": "fe-denied",
+      "title": "Denied requests per second",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name) (rate(haproxy_requests_denied_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "frontends",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "B/s",
+      "id": "fe-in",
+      "title": "Bytes received from clients",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name) (rate(haproxy_bytes_input_by_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "frontends",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "B/s",
+      "id": "fe-out",
+      "title": "Bytes sent to clients",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name) (rate(haproxy_bytes_output_by_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"FRONTEND\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "step": "window",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "id": "server-states",
+      "title": "Server states (1 = current state)",
+      "signal": "metrics",
+      "query": "max by (host_name, haproxy_proxy_name, haproxy_service_name, haproxy_server_state) (haproxy_sessions_count{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"} * 0 + 1)",
+      "viz": "table",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "step": "window",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "thresholds": [
+       {
+        "value": 0,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "id": "active-servers",
+      "title": "Active servers per backend (0 is critical)",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name) (haproxy_active{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"})",
+      "viz": "table",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "unit": "req/s",
+      "id": "server-requests",
+      "title": "Requests per second by server",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name, haproxy_service_name) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "unit": "req/s",
+      "id": "server-5xx",
+      "title": "5xx responses per second by server",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name, haproxy_service_name) (rate(haproxy_requests_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\",status_code=\"5xx\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "unit": "ms",
+      "thresholds": [
+       {
+        "value": 500,
+        "tone": "warning"
+       },
+       {
+        "value": 2000,
+        "tone": "critical"
+       }
+      ],
+      "id": "server-response",
+      "title": "Average response time by server",
+      "signal": "metrics",
+      "query": "max by (host_name, haproxy_proxy_name, haproxy_service_name) (haproxy_responses_average_time_milliseconds{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"})",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "unit": "ms",
+      "id": "server-connect",
+      "title": "Average connect time by server",
+      "signal": "metrics",
+      "query": "max by (host_name, haproxy_proxy_name, haproxy_service_name) (haproxy_connections_average_time_milliseconds{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"})",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "unit": "errors/s",
+      "id": "server-conn-errors",
+      "title": "Connection errors per second by server",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name, haproxy_service_name) (rate(haproxy_connections_errors_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "unit": "errors/s",
+      "id": "server-resp-errors",
+      "title": "Response errors per second by server",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name, haproxy_service_name) (rate(haproxy_responses_errors_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "unit": "ops/s",
+      "id": "server-retries",
+      "title": "Retries and redispatches per second",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name, haproxy_service_name) (rate(haproxy_connections_retries_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"}[$__rate_interval])) + sum by (host_name, haproxy_proxy_name, haproxy_service_name) (rate(haproxy_requests_redispatched_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"}[$__rate_interval]))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "unit": "ms",
+      "id": "server-queue",
+      "title": "Average queue time by server",
+      "signal": "metrics",
+      "query": "max by (host_name, haproxy_proxy_name, haproxy_service_name) (haproxy_requests_average_time_milliseconds{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"})",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "step": "window",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 10,
+        "tone": "critical"
+       }
+      ],
+      "id": "server-checks",
+      "title": "Failed health checks in the window",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name, haproxy_service_name) (increase(haproxy_failed_checks_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"}[$__range])) > 0",
+      "viz": "table",
+      "x": 0,
+      "y": 10,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "step": "window",
+      "variable_names": [
+       "Host",
+       "Proxy",
+       "Server"
+      ],
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 60,
+        "tone": "critical"
+       }
+      ],
+      "id": "server-downtime",
+      "title": "Downtime in the window",
+      "signal": "metrics",
+      "query": "sum by (host_name, haproxy_proxy_name, haproxy_service_name) (increase(haproxy_downtime_seconds_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name!~\"FRONTEND|BACKEND\",haproxy_service_name=~\"$Server\"}[$__range])) > 0",
+      "viz": "table",
+      "x": 6,
+      "y": 10,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "logs",
+      "variable_names": [
+       "Host"
+      ],
+      "unit": "lines/s",
+      "id": "log-levels",
+      "title": "Access lines per second by level",
+      "signal": "logs",
+      "query": "sum by (level) (rate({service_name=\"haproxy\"} [$__rate_interval]))",
+      "viz": "bar",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "logs",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "log-errors",
+      "title": "Recent 5xx access lines",
+      "signal": "logs",
+      "query": "{service_name=\"haproxy\"} | client_address!=\"\" | http_response_status_code=~\"5..\"",
+      "viz": "list",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "logs",
+      "variable_names": [
+       "Host"
+      ],
+      "id": "log-recent",
+      "title": "Recent access lines",
+      "signal": "logs",
+      "query": "{service_name=\"haproxy\"}",
+      "viz": "list",
+      "x": 0,
+      "y": 2,
+      "w": 12,
+      "h": 3
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Host",
+     "key": "host_id",
+     "values": [
+      "*"
+     ],
+     "selector": "haproxy_requests_total{eagle_producer=\"infra\"}"
+    },
+    {
+     "name": "Proxy",
+     "key": "haproxy_proxy_name",
+     "values": [
+      "*"
+     ],
+     "selector": "haproxy_sessions_count{eagle_producer=\"infra\"}"
+    },
+    {
+     "name": "Server",
+     "key": "haproxy_service_name",
+     "values": [
+      "*"
+     ],
+     "selector": "haproxy_sessions_count{eagle_producer=\"infra\",haproxy_service_name!~\"FRONTEND|BACKEND\"}"
+    }
+   ],
+   "time_range_default": {
+    "kind": "relative",
+    "minutes": 1440
+   }
+  }
+ },
+ {
+  "id": "host-system",
+  "requirements": "Requires metrics read access and Eagle Infra Agent host metrics. Memory, swap, process and connection-tracking panels need an agent version that collects them. The journal panels also require logs read access and journal collection.",
+  "document": {
+   "name": "Host System",
+   "layout": {
+    "version": 2,
+    "description": "Find the saturated host first, then the core, memory pressure, volume, device or interface behind it, and correlate it with kernel and system journal events.",
+    "tabs": [
+     {
+      "id": "triage",
+      "name": "Triage"
+     },
+     {
+      "id": "compute",
+      "name": "CPU & Memory"
+     },
+     {
+      "id": "storage",
+      "name": "Storage"
+     },
+     {
+      "id": "network",
+      "name": "Network"
+     },
+     {
+      "id": "journal",
+      "name": "System Journal"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "triage",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "triage-cpu",
+      "title": "CPU busy · window average",
+      "unit": "%",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * (1 - avg by (host_name, host_id) (avg_over_time(system_cpu_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"idle\"}[$__range])))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "triage",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "triage-memory",
+      "title": "Memory available · window low",
+      "unit": "%",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 15,
+        "tone": "warning",
+        "below": true
+       },
+       {
+        "value": 5,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "query": "100 * min by (host_name, host_id) (min_over_time(system_linux_memory_available_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__range])) / (max by (host_name, host_id) (system_memory_limit_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) > 0)",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "triage",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "triage-load",
+      "title": "Load per logical CPU · window average",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 2,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id) (avg_over_time(system_cpu_load_average_1m{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__range])) / count by (host_name, host_id) (system_cpu_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"idle\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "triage",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "triage-filesystem",
+      "title": "Fullest volumes · window peak",
+      "unit": "%",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 85,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "query": "topk(10, 100 * max by (host_name, host_id, mountpoint) (max_over_time(system_filesystem_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",mode=\"rw\",type!~\"tmpfs|overlay|squashfs|nsfs\"}[$__range])))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "triage",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "triage-disk",
+      "title": "Busiest disks · window average",
+      "unit": "%",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 60,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "topk(10, 100 * max by (host_name, host_id, device) (rate(system_disk_io_time_seconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__range])))",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "triage",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "triage-drops",
+      "title": "Dropped packets · window average",
+      "unit": "packets/s",
+      "step": "window",
+      "query": "topk(10, sum by (host_name, host_id, device) (rate(system_network_dropped_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",device!~\"lo|veth.*|cali.*|tap.*\"}[$__range])))",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "triage",
+      "signal": "logs",
+      "viz": "toplist",
+      "id": "triage-journal",
+      "title": "Hosts by journal errors",
+      "log_group_by": "host_name",
+      "query": "{service_name=\"eagle.host\",host_name=~\".+\",level=~\"error|fatal|critical\"} | host_id!=\"\" | host_id=~\"$Host\" | journal_transport!=\"\"",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "triage",
+      "signal": "logs",
+      "viz": "list",
+      "id": "triage-oom",
+      "title": "Kernel out-of-memory kills",
+      "query": "{service_name=\"eagle.host\",host_name=~\".+\"} |~ \"Out of memory|oom-kill|oom_reaper|Killed process\" | host_id!=\"\" | host_id=~\"$Host\" | journal_transport=\"kernel\"",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "cpu-busy",
+      "title": "CPU busy",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * (1 - avg by (host_name, host_id) (system_cpu_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"idle\"}))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "cpu-states",
+      "title": "CPU time by non-idle state",
+      "unit": "%",
+      "query": "100 * avg by (host_name, host_id, state) (system_cpu_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state!=\"idle\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "cpu-peak",
+      "title": "Busiest logical CPU",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 90,
+        "tone": "warning"
+       },
+       {
+        "value": 99,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * (1 - min by (host_name, host_id) (system_cpu_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"idle\"}))",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "load-per-cpu",
+      "title": "1-minute load per logical CPU",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 2,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id) (system_cpu_load_average_1m{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) / count by (host_name, host_id) (system_cpu_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"idle\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "memory-available",
+      "title": "Memory available",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 15,
+        "tone": "warning",
+        "below": true
+       },
+       {
+        "value": 5,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "query": "100 * max by (host_name, host_id) (system_linux_memory_available_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) / (max by (host_name, host_id) (system_memory_limit_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) > 0)",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "memory-states",
+      "title": "Memory by state",
+      "unit": "B",
+      "query": "max by (host_name, host_id, state) (system_memory_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"})",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "swap-used",
+      "title": "Swap used",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 50,
+        "tone": "warning"
+       },
+       {
+        "value": 80,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * sum by (host_name, host_id) (system_paging_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"used\"}) / (sum by (host_name, host_id) (system_paging_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) > 0)",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "major-faults",
+      "title": "Major page faults",
+      "unit": "faults/s",
+      "query": "sum by (host_name, host_id) (rate(system_paging_faults_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",type=\"major\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "processes",
+      "title": "Running and blocked processes",
+      "query": "max by (host_name, host_id, status) (system_processes_count{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",status=~\"running|blocked\"})",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "forks",
+      "title": "Processes created",
+      "unit": "processes/s",
+      "query": "sum by (host_name, host_id) (rate(system_processes_created_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "filesystem-used",
+      "title": "Volume used",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 85,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, mountpoint) (system_filesystem_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",mode=\"rw\",type!~\"tmpfs|overlay|squashfs|nsfs\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "time-to-full",
+      "title": "Hours until full at the 6-hour trend",
+      "unit": "h",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 72,
+        "tone": "warning",
+        "below": true
+       },
+       {
+        "value": 24,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "query": "(max by (host_name, host_id, mountpoint) (system_filesystem_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",mode=\"rw\",type!~\"tmpfs|overlay|squashfs|nsfs\",state=\"free\"}) / (max by (host_name, host_id, mountpoint) (-deriv(system_filesystem_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",mode=\"rw\",type!~\"tmpfs|overlay|squashfs|nsfs\",state=\"free\"}[6h])) > 0)) / 3600 < 168",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "filesystem-free",
+      "title": "Free space by volume",
+      "unit": "B",
+      "query": "max by (host_name, host_id, mountpoint) (system_filesystem_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",mode=\"rw\",type!~\"tmpfs|overlay|squashfs|nsfs\",state=\"free\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "inodes-used",
+      "title": "Inodes used",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 85,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * sum by (host_name, host_id, mountpoint) (system_filesystem_inodes_usage{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",mode=\"rw\",type!~\"tmpfs|overlay|squashfs|nsfs\",state=\"used\"}) / (sum by (host_name, host_id, mountpoint) (system_filesystem_inodes_usage{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",mode=\"rw\",type!~\"tmpfs|overlay|squashfs|nsfs\"}) > 0)",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "disk-busy",
+      "title": "Disk busy",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 60,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, device) (rate(system_disk_io_time_seconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "disk-latency",
+      "title": "Mean disk I/O latency",
+      "unit": "ms",
+      "thresholds": [
+       {
+        "value": 20,
+        "tone": "warning"
+       },
+       {
+        "value": 100,
+        "tone": "critical"
+       }
+      ],
+      "query": "1000 * sum by (host_name, host_id, device, direction) (rate(system_disk_operation_time_seconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval])) / (sum by (host_name, host_id, device, direction) (rate(system_disk_operations_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval])) > 0)",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "disk-throughput",
+      "title": "Disk throughput",
+      "unit": "B/s",
+      "query": "sum by (host_name, host_id, device, direction) (rate(system_disk_io_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "disk-ops",
+      "title": "Completed disk I/O",
+      "unit": "ops/s",
+      "query": "sum by (host_name, host_id, device, direction) (rate(system_disk_operations_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "disk-queue",
+      "title": "Pending disk I/O",
+      "query": "max by (host_name, host_id, device) (system_disk_pending_operations{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"})",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "storage",
+      "signal": "metrics",
+      "viz": "note",
+      "id": "storage-guide",
+      "title": "Investigate a storage slowdown",
+      "query": "",
+      "text": "A busy disk with rising latency and pending I/O is saturated: find the workload with the highest disk throughput in Host Applications. High latency on an idle disk points to the device or its backing storage. Hours until full projects the last six hours of growth; a sudden drop usually follows a log burst or a runaway temporary file.",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "network-throughput",
+      "title": "Throughput by interface",
+      "unit": "B/s",
+      "query": "sum by (host_name, host_id, device, direction) (rate(system_network_io_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",device!~\"lo|veth.*|cali.*|tap.*\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "network-packets",
+      "title": "Packets by interface",
+      "unit": "packets/s",
+      "query": "sum by (host_name, host_id, device, direction) (rate(system_network_packets_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",device!~\"lo|veth.*|cali.*|tap.*\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "network-drops",
+      "title": "Dropped packets by interface",
+      "unit": "packets/s",
+      "query": "sum by (host_name, host_id, device, direction) (rate(system_network_dropped_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",device!~\"lo|veth.*|cali.*|tap.*\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "network-errors",
+      "title": "Errors by interface",
+      "unit": "errors/s",
+      "query": "sum by (host_name, host_id, device, direction) (rate(system_network_errors_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",device!~\"lo|veth.*|cali.*|tap.*\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "tcp-states",
+      "title": "TCP connections by state",
+      "query": "sum by (host_name, host_id, state) (system_network_connections{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",protocol=\"tcp\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "conntrack",
+      "title": "Connection-tracking table used",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 75,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id) (system_network_conntrack_count{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) / (max by (host_name, host_id) (system_network_conntrack_max{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) > 0)",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "note",
+      "id": "network-guide",
+      "title": "Investigate a network slowdown",
+      "query": "",
+      "w": 12,
+      "h": 1,
+      "text": "Compare drops and errors with the packet rate on the same interface and direction. If they rise with application latency, check TCP retransmissions by destination in Host Applications. A growing CLOSE_WAIT count points to sockets the local application still needs to close; a full connection-tracking table drops new connections silently.",
+      "x": 0,
+      "y": 6
+     },
+     {
+      "tab_id": "journal",
+      "signal": "logs",
+      "viz": "timeseries",
+      "id": "journal-volume",
+      "title": "Journal warnings and errors",
+      "query": "{service_name=\"eagle.host\",host_name=~\".+\",level=~\"warn|warning|error|fatal|critical\"} | host_id!=\"\" | host_id=~\"$Host\" | journal_transport!=\"\"",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "journal",
+      "signal": "logs",
+      "viz": "toplist",
+      "id": "journal-units",
+      "title": "Units with the most warnings and errors",
+      "log_group_by": "systemd_unit",
+      "query": "{service_name=\"eagle.host\",host_name=~\".+\",level=~\"warn|warning|error|fatal|critical\"} | host_id!=\"\" | host_id=~\"$Host\" | journal_transport!=\"\"",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "journal",
+      "signal": "logs",
+      "viz": "list",
+      "id": "journal-recent",
+      "title": "Recent journal warnings and errors",
+      "w": 12,
+      "query": "{service_name=\"eagle.host\",host_name=~\".+\",level=~\"warn|warning|error|fatal|critical\"} | host_id!=\"\" | host_id=~\"$Host\" | journal_transport!=\"\"",
+      "x": 0,
+      "y": 2,
+      "h": 2
+     },
+     {
+      "tab_id": "journal",
+      "signal": "logs",
+      "viz": "list",
+      "id": "kernel-events",
+      "title": "Kernel warnings and errors",
+      "query": "{service_name=\"eagle.host\",host_name=~\".+\",level=~\"warn|warning|error|fatal|critical\"} | host_id!=\"\" | host_id=~\"$Host\" | journal_transport!=\"\" | journal_transport=\"kernel\"",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "journal",
+      "signal": "logs",
+      "viz": "list",
+      "id": "oom-kills",
+      "title": "Kernel out-of-memory kills",
+      "query": "{service_name=\"eagle.host\",host_name=~\".+\"} |~ \"Out of memory|oom-kill|oom_reaper|Killed process\" | host_id!=\"\" | host_id=~\"$Host\" | journal_transport=\"kernel\"",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "journal",
+      "signal": "metrics",
+      "viz": "note",
+      "id": "system-guide",
+      "title": "Correlate a host event",
+      "query": "",
+      "w": 12,
+      "h": 1,
+      "text": "Select one host and narrow the time range around the first change. For an OOM kill, compare available memory and swap with the largest workloads. For an I/O timeout, compare pending I/O and disk latency on the named device. Open a journal row for the unit, PID and exact message when recorded.",
+      "x": 0,
+      "y": 6
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Host",
+     "key": "host_id",
+     "values": [
+      "*"
+     ]
+    }
+   ],
+   "time_range_default": null
+  }
+ },
+ {
+  "id": "host-applications",
+  "requirements": "Requires traces read access and server spans carrying the managed host ID. Error rate and process panels use Bee metrics, with metrics read access. HTTP Routes uses recorded route and status attributes. Outbound charts require client spans with server.address; database and retransmission panels use attributes Bee records. Container panels use Docker metrics; throttling and restarts need an agent version that collects them. Application Logs requires logs read access and workload log collection.",
+  "document": {
+   "name": "Host Applications",
+   "layout": {
+    "version": 2,
+    "description": "Follow a service slowdown from error rate and latency to the route, outbound call or database behind it, individual traces, workload resource pressure and application logs. Compare Docker Swarm services.",
+    "tabs": [
+     {
+      "id": "traffic",
+      "name": "Service Traffic"
+     },
+     {
+      "id": "http",
+      "name": "HTTP Routes"
+     },
+     {
+      "id": "calls",
+      "name": "Outbound Calls"
+     },
+     {
+      "id": "swarm",
+      "name": "Swarm Services"
+     },
+     {
+      "id": "resources",
+      "name": "Workload Resources"
+     },
+     {
+      "id": "logs",
+      "name": "Application Logs"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "traffic",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "error-ratio",
+      "title": "Server error rate (Bee)",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * sum by (host_name, host_id, service_name) (rate(obstack_bee_application_errors_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"bee\",service_name!=\"\",span_kind=\"server\"}[$__rate_interval])) / (sum by (host_name, host_id, service_name) (rate(obstack_bee_application_requests_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"bee\",service_name!=\"\",span_kind=\"server\"}[$__rate_interval])) > 0)",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "requests",
+      "title": "Server spans per second",
+      "trace_query": "metrics",
+      "unit": "spans/s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil} | rate() by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id)",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "latency",
+      "title": "P95 server latency",
+      "trace_query": "metrics",
+      "unit": "s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil} | quantile_over_time(duration, 0.95) by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id)",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "median",
+      "title": "Median server latency",
+      "trace_query": "metrics",
+      "unit": "s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil} | quantile_over_time(duration, 0.5) by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id)",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "errors",
+      "title": "Failed server spans per second",
+      "trace_query": "metrics",
+      "unit": "spans/s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && status = error} | rate() by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id)",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "capture",
+      "title": "Bee span capture degraded (1 = shedding or paused)",
+      "query": "max by (host_name, host_id, state) (eagle_agent_bee_capture_state{host_id!=\"\",host_id=~\"$Host\",state!=\"normal\"})",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "signal": "traces",
+      "viz": "list",
+      "id": "failed-requests",
+      "title": "Traces with failed server spans",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && status = error}",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "signal": "traces",
+      "viz": "list",
+      "id": "slow-requests",
+      "title": "Traces with server spans over 1 s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && duration > 1s}",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "http",
+      "signal": "traces",
+      "viz": "table",
+      "id": "route-p95",
+      "title": "Slowest routes · window P95",
+      "trace_query": "metrics",
+      "step": "window",
+      "unit": "s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.http.route != nil} | quantile_over_time(duration, 0.95) by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id, span.http.route)",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "http",
+      "signal": "traces",
+      "viz": "table",
+      "id": "route-5xx",
+      "title": "Routes with 5xx responses",
+      "trace_query": "metrics",
+      "step": "window",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.http.route != nil && span.http.response.status_code >= 500 && span.http.response.status_code < 600} | count_over_time() by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id, span.http.route)",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "http",
+      "signal": "traces",
+      "viz": "table",
+      "id": "route-4xx",
+      "title": "Routes with 4xx responses",
+      "trace_query": "metrics",
+      "step": "window",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.http.route != nil && span.http.response.status_code >= 400 && span.http.response.status_code < 500} | count_over_time() by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id, span.http.route)",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "http",
+      "signal": "traces",
+      "viz": "table",
+      "id": "route-volume",
+      "title": "Busiest routes",
+      "trace_query": "metrics",
+      "step": "window",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.http.route != nil} | count_over_time() by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id, span.http.route)",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "http",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "http-5xx-rate",
+      "title": "HTTP 5xx responses per second",
+      "trace_query": "metrics",
+      "unit": "responses/s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.http.response.status_code >= 500 && span.http.response.status_code < 600} | rate() by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id)",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "http",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "http-4xx-rate",
+      "title": "HTTP 4xx responses per second",
+      "trace_query": "metrics",
+      "unit": "responses/s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.http.response.status_code >= 400 && span.http.response.status_code < 500} | rate() by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id)",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "http",
+      "signal": "traces",
+      "viz": "list",
+      "id": "http-5xx",
+      "title": "Traces with HTTP 5xx server responses",
+      "w": 12,
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.http.response.status_code >= 500 && span.http.response.status_code < 600}",
+      "x": 0,
+      "y": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "calls",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "client-rate",
+      "title": "Outbound calls by destination",
+      "trace_query": "metrics",
+      "unit": "spans/s",
+      "query": "{kind = client && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.server.address != nil} | rate() by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id, span.server.address)",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "calls",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "client-latency",
+      "title": "P95 outbound latency by destination",
+      "trace_query": "metrics",
+      "unit": "s",
+      "query": "{kind = client && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.server.address != nil} | quantile_over_time(duration, 0.95) by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id, span.server.address)",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "calls",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "client-errors",
+      "title": "Failed outbound calls by destination",
+      "trace_query": "metrics",
+      "unit": "spans/s",
+      "query": "{kind = client && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.server.address != nil && status = error} | rate() by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id, span.server.address)",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "calls",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "client-retransmissions",
+      "title": "TCP retransmissions by destination",
+      "trace_query": "metrics",
+      "query": "{kind = client && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.server.address != nil && span.network.tcp.retransmissions > 0} | sum_over_time(span.network.tcp.retransmissions) by (resource.service.name, resource.service.namespace, resource.host.name, resource.host.id, span.server.address)",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "calls",
+      "signal": "traces",
+      "viz": "table",
+      "id": "db-latency",
+      "title": "Slowest database operations · window P95",
+      "trace_query": "metrics",
+      "step": "window",
+      "unit": "s",
+      "query": "{kind = client && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.db.system.name != nil} | quantile_over_time(duration, 0.95) by (resource.service.name, span.db.system.name, span.db.operation.name, span.server.address)",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "calls",
+      "signal": "traces",
+      "viz": "table",
+      "id": "db-errors",
+      "title": "Failed database operations",
+      "trace_query": "metrics",
+      "step": "window",
+      "query": "{kind = client && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && span.db.system.name != nil && status = error} | count_over_time() by (resource.service.name, span.db.system.name, span.db.operation.name, span.server.address)",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "calls",
+      "signal": "traces",
+      "viz": "list",
+      "id": "failed-calls",
+      "title": "Traces with failed outbound calls",
+      "w": 12,
+      "query": "{kind = client && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && status = error}",
+      "x": 0,
+      "y": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "swarm-http-rate",
+      "title": "HTTP requests per second",
+      "trace_query": "metrics",
+      "unit": "req/s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && resource.bee.workload.identity_source = \"docker_labels\" && span.http.request.method != nil} | rate() by (resource.service.name)",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "swarm-http-errors",
+      "title": "HTTP 5xx responses per second",
+      "trace_query": "metrics",
+      "unit": "responses/s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && resource.bee.workload.identity_source = \"docker_labels\" && span.http.request.method != nil && span.http.response.status_code >= 500 && span.http.response.status_code < 600} | rate() by (resource.service.name)",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "traces",
+      "viz": "timeseries",
+      "id": "swarm-http-latency",
+      "title": "P95 HTTP latency",
+      "trace_query": "metrics",
+      "unit": "s",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && resource.bee.workload.identity_source = \"docker_labels\" && span.http.request.method != nil} | quantile_over_time(duration, 0.95) by (resource.service.name)",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "traces",
+      "viz": "table",
+      "id": "swarm-http-total",
+      "title": "HTTP requests in the window",
+      "trace_query": "metrics",
+      "step": "window",
+      "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && resource.bee.workload.identity_source = \"docker_labels\" && span.http.request.method != nil} | count_over_time() by (resource.service.name)",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "swarm-cpu",
+      "title": "CPU cores used",
+      "unit": "cores",
+      "query": "sum by (swarm_service_name) (rate(container_cpu_usage_nanoseconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"}[$__rate_interval]) or label_replace(rate(container_cpu_usage_nanoseconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}[$__rate_interval]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\")) / 1e9",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "swarm-memory",
+      "title": "Memory used",
+      "unit": "B",
+      "query": "sum by (swarm_service_name) (container_memory_usage_total_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"} or label_replace(container_memory_usage_total_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}, \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "swarm-memory-limit",
+      "title": "Fullest task memory limit",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (swarm_service_name) (container_memory_percent_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"} or label_replace(container_memory_percent_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}, \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "swarm-throttled",
+      "title": "CPU throttled periods",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 10,
+        "tone": "warning"
+       },
+       {
+        "value": 25,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * sum by (swarm_service_name) (rate(container_cpu_throttling_data_throttled_periods_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"}[$__rate_interval]) or label_replace(rate(container_cpu_throttling_data_throttled_periods_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}[$__rate_interval]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\")) / (sum by (swarm_service_name) (rate(container_cpu_throttling_data_periods_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"}[$__rate_interval]) or label_replace(rate(container_cpu_throttling_data_periods_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}[$__rate_interval]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\")) > 0)",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "swarm-rx",
+      "title": "Network received · window average",
+      "step": "window",
+      "unit": "B/s",
+      "query": "sum by (swarm_service_name) (rate(container_network_io_usage_rx_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"}[$__range]) or label_replace(rate(container_network_io_usage_rx_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}[$__range]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "swarm-tx",
+      "title": "Network sent · window average",
+      "step": "window",
+      "unit": "B/s",
+      "query": "sum by (swarm_service_name) (rate(container_network_io_usage_tx_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"}[$__range]) or label_replace(rate(container_network_io_usage_tx_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}[$__range]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "swarm-read",
+      "title": "Disk reads · window average",
+      "step": "window",
+      "unit": "B/s",
+      "query": "sum by (swarm_service_name) (rate(container_blockio_io_service_bytes_recursive_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\",operation=\"read\"}[$__range]) or label_replace(rate(container_blockio_io_service_bytes_recursive_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\",operation=\"read\"}[$__range]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
+      "x": 0,
+      "y": 10,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "swarm-write",
+      "title": "Disk writes · window average",
+      "step": "window",
+      "unit": "B/s",
+      "query": "sum by (swarm_service_name) (rate(container_blockio_io_service_bytes_recursive_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\",operation=\"write\"}[$__range]) or label_replace(rate(container_blockio_io_service_bytes_recursive_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\",operation=\"write\"}[$__range]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
+      "x": 6,
+      "y": 10,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "process-cpu-top",
+      "title": "Process CPU by service · window average",
+      "unit": "cores",
+      "step": "window",
+      "query": "topk(10, sum by (host_name, host_id, service_name) (avg_over_time(process_cpu_utilization{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"bee\",service_name!=\"\"}[$__range])))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "process-cpu",
+      "title": "Process CPU of the busiest services",
+      "unit": "cores",
+      "query": "(sum by (host_name, host_id, service_name) (process_cpu_utilization{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"bee\",service_name!=\"\"})) and on (host_name, host_id, service_name) topk(10, sum by (host_name, host_id, service_name) (avg_over_time(process_cpu_utilization{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"bee\",service_name!=\"\"}[$__range])))",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "process-rss-top",
+      "title": "Process memory (RSS) by service · window peak",
+      "unit": "B",
+      "step": "window",
+      "query": "topk(10, sum by (host_name, host_id, service_name) (max_over_time(process_memory_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"bee\",service_name!=\"\"}[$__range])))",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "process-rss",
+      "title": "Process memory of the largest services",
+      "unit": "B",
+      "query": "(sum by (host_name, host_id, service_name) (process_memory_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"bee\",service_name!=\"\"})) and on (host_name, host_id, service_name) topk(10, sum by (host_name, host_id, service_name) (max_over_time(process_memory_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"bee\",service_name!=\"\"}[$__range])))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "container-cpu",
+      "title": "CPU of the busiest containers",
+      "unit": "cores",
+      "query": "(max by (host_name, host_id, container_name, container_id) (rate(container_cpu_usage_nanoseconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_name!=\"\",container_id!=\"\"}[$__rate_interval]))) and on (host_name, host_id, container_name, container_id) topk(10, max by (host_name, host_id, container_name, container_id) (rate(container_cpu_usage_nanoseconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_name!=\"\",container_id!=\"\"}[$__range]))) / 1e9",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "container-memory",
+      "title": "Memory of the largest containers",
+      "unit": "B",
+      "query": "(max by (host_name, host_id, container_name, container_id) (container_memory_usage_total_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_name!=\"\",container_id!=\"\"})) and on (host_name, host_id, container_name, container_id) topk(10, max by (host_name, host_id, container_name, container_id) (max_over_time(container_memory_usage_total_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_name!=\"\",container_id!=\"\"}[$__range])))",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "container-memory-limit",
+      "title": "Container memory limit used · window peak",
+      "unit": "%",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "query": "topk(10, max by (host_name, host_id, container_name, container_id) (max_over_time(container_memory_percent_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_name!=\"\",container_id!=\"\"}[$__range])))",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "container-throttled",
+      "title": "Container CPU throttled periods · window",
+      "unit": "%",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 10,
+        "tone": "warning"
+       },
+       {
+        "value": 25,
+        "tone": "critical"
+       }
+      ],
+      "query": "topk(10, 100 * sum by (host_name, host_id, container_name, container_id) (rate(container_cpu_throttling_data_throttled_periods_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_name!=\"\",container_id!=\"\"}[$__range])) / (sum by (host_name, host_id, container_name, container_id) (rate(container_cpu_throttling_data_periods_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_name!=\"\",container_id!=\"\"}[$__range])) > 0))",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "container-restarts",
+      "title": "Container restarts in the window",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id, container_name, container_id) (increase(container_restarts_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_name!=\"\",container_id!=\"\"}[$__range]))",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "resources",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "process-io-top",
+      "title": "Process disk throughput by service · window average",
+      "unit": "B/s",
+      "step": "window",
+      "query": "topk(10, sum by (host_name, host_id, service_name) (rate(process_disk_io_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"bee\",service_name!=\"\"}[$__range])))",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "logs",
+      "signal": "logs",
+      "viz": "timeseries",
+      "id": "application-error-volume",
+      "title": "Application errors",
+      "query": "{service_name=~\".+\",host_name=~\".+\",level=~\"error|fatal|critical\"} | host_id!=\"\" | host_id=~\"$Host\" | journal_transport=\"\"",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "logs",
+      "signal": "logs",
+      "viz": "toplist",
+      "id": "application-error-services",
+      "title": "Services with the most errors",
+      "log_group_by": "service_name",
+      "query": "{service_name=~\".+\",host_name=~\".+\",level=~\"error|fatal|critical\"} | host_id!=\"\" | host_id=~\"$Host\" | journal_transport=\"\"",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "logs",
+      "signal": "logs",
+      "viz": "list",
+      "id": "application-recent",
+      "title": "Recent application warnings and errors",
+      "w": 12,
+      "query": "{service_name=~\".+\",host_name=~\".+\",level=~\"warn|warning|error|fatal|critical\"} | host_id!=\"\" | host_id=~\"$Host\" | journal_transport=\"\"",
+      "x": 0,
+      "y": 2,
+      "h": 2
+     },
+     {
+      "tab_id": "logs",
+      "signal": "metrics",
+      "viz": "note",
+      "id": "logs-guide",
+      "title": "Where log levels come from",
+      "query": "",
+      "w": 12,
+      "h": 1,
+      "text": "Levels come from the SDK's severity or, for Docker, Kubernetes and file logs, from a level field or word the agent recognizes in the line. Lines without one have no level and are not counted here; search them in Logs.",
+      "x": 0,
+      "y": 4
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Host",
+     "key": "host_id",
+     "values": [
+      "*"
+     ]
+    }
+   ],
+   "time_range_default": null
+  }
+ }
+]

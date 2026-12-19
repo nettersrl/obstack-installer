@@ -38,6 +38,10 @@ security.mkdir(exist_ok=True)
 (security / "monitors.json").write_bytes(
     (eagle / "frontend/src/features/monitors/securityMonitors.json").read_bytes()
 )
+# The dashboards a new installation starts with are the console's presets.
+(root / "obstackctl/assets/blueprints/dashboards.json").write_bytes(
+    (eagle / "frontend/src/features/dashboards/presetBlueprints.json").read_bytes()
+)
 for doc in docs:
     name = doc["metadata"]["name"]
     kind = doc["kind"]
