@@ -58,7 +58,13 @@ bee = {
     "operation_mode": "external_only",
     "runtime_channel": {"enabled": False, "inject": {"enabled": False}},
     "correlation": {"inject_carrier": False},
-    "topology": {"use_local_docker": True},
+    # Bee posts its own metrics, capture state and call relationships to the
+    # agent through this socket. run-docker.sh mounts exactly these two paths.
+    "topology": {
+        "use_local_docker": True,
+        "eagle_socket": "/run/eagle-infra-agent/context.sock",
+        "eagle_token_file": "/var/lib/eagle-infra-agent/producers/bee.token",
+    },
     "export": {
         "endpoint": "http://127.0.0.1:14328",
         "headers": {

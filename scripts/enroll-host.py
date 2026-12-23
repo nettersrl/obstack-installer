@@ -68,7 +68,7 @@ else:
             "collector_id": "main",
             "producers": [
                 {"name": "infra", "signals": ["logs", "metrics"]},
-                {"name": "bee", "signals": ["traces"]},
+                {"name": "bee", "signals": ["traces", "metrics"]},
             ],
             "scope": {"namespaces": [], "stacks": [], "allow_nodes": False},
         },

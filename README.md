@@ -95,7 +95,7 @@ The application blueprints are under `obstackctl/assets/blueprints`. Host securi
 
 ## Add a monitored host
 
-Use a dedicated Linux x86-64 node with Docker, cgroup v2, a supported kernel (7.0 or newer for this Bee revision), a trusted SSH host key and sudo. Bee needs host-level kernel instrumentation privileges. The launcher checks the upstream Bee preflight and waits for readiness. This blueprint uses external capture and loopback-only OTLP. It starts a node-local Vector process, enrolls the Eagle Infra Agent using a one-use token and approves the fingerprint read via SSH.
+Use a dedicated Linux x86-64 node with Docker, cgroup v2, a supported kernel (7.0 or newer for this Bee revision), a trusted SSH host key and sudo. Bee needs host-level kernel instrumentation privileges. The launcher checks the upstream Bee preflight and waits for readiness. This blueprint uses external capture and loopback-only OTLP. It starts a node-local Vector process, enrolls the Eagle Infra Agent using a one-use token and approves the fingerprint read via SSH. Bee sends traces through that Vector process, and its own metrics, capture state and observed call relationships through the agent's protected socket, so the built-in Bee monitors work on the node.
 
 ```sh
 ./obstack host install.toml ubuntu@monitor-01 \
