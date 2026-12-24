@@ -2,7 +2,7 @@
   "images": {
     "api": "docker.io/obstackit/eagle@sha256:af4b3e05d174a63c9f7ba36b502b8ce242d0f70a587d6e9f054e1ddf407f646e",
     "auth": "docker.io/obstackit/auth@sha256:37fc091f244fa1764da0f607c89e56e1a755c6de169fea65bca951990e5e5011",
-    "bee": "docker.io/obstackit/bee@sha256:1f68825efb37175e5b913ab253380c726029ec01d333edb01bdf5971591d25a8",
+    "bee": "docker.io/obstackit/bee@sha256:4d2858c0a85c2d1e76c26099fd1dfa6766670e230c19fc899d700fb43b3ec4b8",
     "builder": "docker.io/obstackit/builder@sha256:4bea081d86a40df1288244f9043a1b303e92e0bd36d7db805c6f1f9b63f845c8",
     "gateway": "docker.io/obstackit/ingest-gateway@sha256:03096ac1df68095296c7121ce662edfc12b94b800c1733d51eac560fb91ec15b",
     "piper": "docker.io/obstackit/piper@sha256:38cfd3ab6244706db3e4a02b952ef81de79521b62ccec85451318ef6e3532c4e",
@@ -18,7 +18,7 @@
   "recipe": "2dd0039a19",
   "sources": {
     "auth": "f0ea4a2025c42bcbb22df638208277a3a8722432",
-    "bee": "8c6383e27ac052cc0d026ac6ca9f3276316c6a38",
+    "bee": "b96492db5197f2dc6bf3f85e581c65555d8da3e6",
     "eagle": "54d9f1059b6f12a5d7dc65fde7d4c8467be2793e",
     "piper": "2a6056b4d08c2fb693cbb57781516a0ffd26b53f"
   }
