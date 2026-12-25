@@ -1,13 +1,25 @@
 name = "HTTP server latency"
-description = "Mean HTTP server duration in seconds per service, with at least 20 requests in five minutes."
+description = "Mean HTTP server duration in seconds per service and environment, over one second for ten minutes with at least 20 requests in five minutes."
 service = "http-mean-latency"
 
 [run]
 reads = ["metrics.read"]
 
+# A query trigger keeps firing for a series that disappears. A service that stayed
+# under the same rate, 120 requests, for half an hour therefore counts as 0, or an
+# alert about its last burst would never end.
 [[triggers]]
-query = { promql = "(sum by (service_name) (rate(obstack_bee_application_request_duration_seconds_sum{protocol=\"http\",span_kind=\"server\"}[5m])) / sum by (service_name) (rate(obstack_bee_application_request_duration_seconds_count{protocol=\"http\",span_kind=\"server\"}[5m]))) and (sum by (service_name) (increase(obstack_bee_application_requests_total{protocol=\"http\",span_kind=\"server\"}[5m])) >= 20)" }
+query = { promql = '''
+(
+    (sum by (deployment_environment, service_name) (rate(obstack_bee_application_request_duration_seconds_sum{protocol="http",span_kind="server"}[5m]))
+        / sum by (deployment_environment, service_name) (rate(obstack_bee_application_request_duration_seconds_count{protocol="http",span_kind="server"}[5m])))
+    and (sum by (deployment_environment, service_name) (increase(obstack_bee_application_requests_total{protocol="http",span_kind="server"}[5m])) >= 20)
+) or (
+    0 * max by (deployment_environment, service_name) (last_over_time(obstack_bee_application_requests_total{protocol="http",span_kind="server"}[40m]))
+    unless (sum by (deployment_environment, service_name) (increase(obstack_bee_application_requests_total{protocol="http",span_kind="server"}[30m])) >= 120)
+)
+''' }
 condition = "> 1"
 every = "1m"
-for = "5m"
+for = "10m"
 on = ["firing", "resolved"]
