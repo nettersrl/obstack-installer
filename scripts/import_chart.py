@@ -129,9 +129,6 @@ for doc in docs:
         }
         for protocol in ("http", "grpc"):
             ingest["sources"]["otlp"][protocol]["tls"] = tls.copy()
-        for sink in ("greptime_metrics", "greptime_logs", "greptime_traces"):
-            ingest["sinks"][sink]["protocol"]["batch"]["timeout_secs"] = "BATCHSECONDSPLACE"
-        ingest["acknowledgements"] = {"enabled": True}
         doc["data"]["ingest.yaml"] = yaml.safe_dump(ingest, sort_keys=False)
     if kind == "StatefulSet" and name == "eagle-pipeline":
         pod["volumes"].append(
@@ -199,7 +196,6 @@ for doc in docs:
         "AUTHREGISTRYPLACE",
         """'{{ if .Values.tenant }}{"main":{"url":"https://ingest.{{ .Values.domain }}:{{ .Values.port }}","tenants":["{{ .Values.tenant }}"]{{ if ne .Values.mode "public" }},"ca_cert_file":"/run/trust/ca.crt"{{ end }}}}{{ else }}{}{{ end }}'""",
     )
-    raw = raw.replace("BATCHSECONDSPLACE", '{{ ternary 0.05 1 (eq .Values.mode "local") }}')
     if kind == "StatefulSet" and name == "eagle-pipeline":
         checksum = f'{{{{ include (print $.Template.BasePath "/configmap-{base}.yaml") . | sha256sum }}}}'
         raw = raw.replace("INGESTCHECKSUM", checksum)

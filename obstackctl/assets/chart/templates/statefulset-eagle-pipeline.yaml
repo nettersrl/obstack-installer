@@ -14,7 +14,7 @@ spec:
       labels:
         app: eagle-pipeline
       annotations:
-        obstack.io/ingest-config: {{ include (print $.Template.BasePath "/configmap-eagle-pipeline-base-h28ghbhf9g.yaml") . | sha256sum }}
+        obstack.io/ingest-config: {{ include (print $.Template.BasePath "/configmap-eagle-pipeline-base-222cg45dk8.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
       containers:
@@ -35,6 +35,8 @@ spec:
           value: current
         - name: GITSYNC_PERIOD
           value: 5s
+        - name: GITSYNC_MAX_FAILURES
+          value: '-1'
         - name: GITSYNC_USERNAME
           valueFrom:
             secretKeyRef:
@@ -338,7 +340,7 @@ spec:
           sizeLimit: 512Mi
         name: feed
       - configMap:
-          name: eagle-pipeline-base-h28ghbhf9g
+          name: eagle-pipeline-base-222cg45dk8
         name: base
       - configMap:
           name: eagle-pipeline-initial-c9gff726bk
