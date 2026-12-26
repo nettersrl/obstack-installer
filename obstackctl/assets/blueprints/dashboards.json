@@ -1437,7 +1437,7 @@
  },
  {
   "id": "redis",
-  "requirements": "Requires metrics read access and an approved Eagle Redis receiver. Memory limit, role, replica and per-command panels need an agent version that collects them.",
+  "requirements": "Requires metrics read access and an approved Eagle Redis receiver. Memory limit, eviction policy, refused writes, role, replica and per-command panels need an agent version that collects them.",
   "document": {
    "name": "Redis",
    "layout": {
@@ -1698,12 +1698,38 @@
       "tab_id": "memory",
       "signal": "metrics",
       "viz": "timeseries",
+      "id": "writes-refused",
+      "title": "Writes refused for lack of memory",
+      "unit": "writes/s",
+      "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_writes_refused_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "policy",
+      "title": "What it evicts at maxmemory (1 = current policy)",
+      "step": "window",
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name, policy) (redis_maxmemory_policy{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "memory",
+      "signal": "metrics",
+      "viz": "timeseries",
       "id": "expirations",
       "title": "Expired keys per second",
       "unit": "keys/s",
       "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_keys_expired_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
       "x": 6,
-      "y": 6,
+      "y": 8,
       "w": 6,
       "h": 2
      },
@@ -1715,7 +1741,7 @@
       "title": "Keys by database",
       "query": "max by (host_name, host_id, redis_instance, swarm_service_name, db) (redis_db_keys{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
       "x": 0,
-      "y": 8,
+      "y": 10,
       "w": 6,
       "h": 2
      },
@@ -1726,9 +1752,9 @@
       "id": "memory-guide",
       "title": "Read memory pressure",
       "query": "",
-      "text": "With maxmemory set, evictions start near 100% used: a cache evicts by design, a primary data store loses keys. Without a limit, used memory grows until the host runs out. Fragmentation above 1.5 means RSS holds memory Redis no longer uses; active defragmentation or a restart returns it.",
+      "text": "With maxmemory set, a cache stays near 100% used and evicts by design. An instance whose policy is noeviction refuses writes there, and so does one with a volatile policy once no key that expires is left. Without a limit, used memory grows until the host runs out. Fragmentation above 1.5 means RSS holds memory Redis no longer uses; active defragmentation or a restart returns it.",
       "x": 6,
-      "y": 8,
+      "y": 10,
       "w": 6,
       "h": 2
      },
@@ -3681,7 +3707,7 @@
  },
  {
   "id": "host-applications",
-  "requirements": "Requires traces read access and server spans carrying the managed host ID. Error rate and process panels use Bee metrics, with metrics read access. HTTP Routes uses recorded route and status attributes. Outbound charts require client spans with server.address; database and retransmission panels use attributes Bee records. Container panels use Docker metrics; throttling and restarts need an agent version that collects them. Application Logs requires logs read access and workload log collection.",
+  "requirements": "Requires traces read access and server spans carrying the managed host ID. Error rate, TLS capture and process panels use Bee metrics, with metrics read access. HTTP Routes uses recorded route and status attributes. Outbound charts require client spans with server.address; database and retransmission panels use attributes Bee records. Container panels use Docker metrics; throttling and restarts need an agent version that collects them. Application Logs requires logs read access and workload log collection.",
   "document": {
    "name": "Host Applications",
    "layout": {
@@ -3807,13 +3833,58 @@
      },
      {
       "tab_id": "traffic",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "tls-resets",
+      "title": "Bee TLS capture losses per minute",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 10,
+        "tone": "critical"
+       }
+      ],
+      "query": "60 * sum by (host_name, host_id, cause) (rate(obstack_bee_tls_parser_invalidations_total{host_id!=\"\",host_id=~\"$Host\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "tls-refused",
+      "title": "TLS records refused by Bee per second",
+      "unit": "records/s",
+      "thresholds": [
+       {
+        "value": 10,
+        "tone": "warning"
+       },
+       {
+        "value": 100,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id, reason) (rate(obstack_bee_tls_plaintext_sources_lost_total{host_id!=\"\",host_id=~\"$Host\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "traffic",
       "signal": "traces",
       "viz": "list",
       "id": "failed-requests",
       "title": "Traces with failed server spans",
       "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && status = error}",
       "x": 0,
-      "y": 6,
+      "y": 8,
       "w": 6,
       "h": 2
      },
@@ -3825,7 +3896,7 @@
       "title": "Traces with server spans over 1 s",
       "query": "{kind = server && resource.host.id != nil && resource.host.id =~ \"$Host\" && resource.service.name != nil && duration > 1s}",
       "x": 6,
-      "y": 6,
+      "y": 8,
       "w": 6,
       "h": 2
      },

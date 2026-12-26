@@ -14,7 +14,7 @@ spec:
       labels:
         app: eagle-pipeline
       annotations:
-        obstack.io/ingest-config: {{ include (print $.Template.BasePath "/configmap-eagle-pipeline-base-8hf7h8tmcb.yaml") . | sha256sum }}
+        obstack.io/ingest-config: {{ include (print $.Template.BasePath "/configmap-eagle-pipeline-base-h28ghbhf9g.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
       containers:
@@ -262,7 +262,7 @@ spec:
         resources:
           limits:
             cpu: '2'
-            memory: 1Gi
+            memory: 2Gi
           requests:
             cpu: 200m
             memory: 128Mi
@@ -280,6 +280,9 @@ spec:
           name: base
           readOnly: true
           subPath: ingest.yaml
+        - mountPath: /var/lib/vector
+          name: feed
+          readOnly: false
         - mountPath: /tmp
           name: scratch
           readOnly: false
@@ -331,11 +334,14 @@ spec:
       - emptyDir:
           sizeLimit: 128Mi
         name: scratch
+      - emptyDir:
+          sizeLimit: 512Mi
+        name: feed
       - configMap:
-          name: eagle-pipeline-base-8hf7h8tmcb
+          name: eagle-pipeline-base-h28ghbhf9g
         name: base
       - configMap:
-          name: eagle-pipeline-initial-56tcmk7bgm
+          name: eagle-pipeline-initial-c9gff726bk
         name: initial
       - name: trust
         secret:

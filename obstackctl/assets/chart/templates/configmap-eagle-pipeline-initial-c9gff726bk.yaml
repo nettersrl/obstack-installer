@@ -1,0 +1,79 @@
+apiVersion: v1
+data:
+  generated.yaml: "# No tenant is trusted until an operator registers guards in Eagle.\ntransforms:\n  eagle_guard_empty:\n\
+    \    type: filter\n    inputs: [eagle_logs_flatten, eagle_spans_flatten, eagle_metrics_flatten]\n    condition: 'false'\n\
+    \  eagle_rules_vrl_empty:\n    type: filter\n    inputs: [eagle_guard_empty]\n    condition: 'false'\n  eagle_vrl_revision:\n\
+    \    type: remap\n    inputs: [eagle_hb_logs]\n    source: '.vrl_rev = \"local-empty\"'\n"
+  inline.yaml: "# What Eagle publishes for a pipeline without filters or rules. A new installation\n# runs it until then;\
+    \ the ingest crate's tests compare the two.\ntransforms:\n  eagle_inline_logs:\n    type: remap\n    inputs: [otlp.logs]\n\
+    \    drop_on_error: true\n    drop_on_abort: true\n    source: |\n      # Parse free-text log bodies in place, before\
+    \ tenant guards flatten them.\n      #\n      # This is the ingest-side half of the log contract. The node collector already\n\
+    \      # parses what it ships, so the pass is a no-op for those records; it exists for\n      # producers that reach the\
+    \ pipeline directly with an unstructured body (the\n      # Swarm fleet, Bee, the host agent), whose lines would otherwise\
+    \ be stored\n      # opaque and stay invisible to `key=value` search and to level filters.\n      #\n      # Only records\
+    \ that still need it are touched: one with a severity and a clean\n      # body is already parsed, and rewriting it would\
+    \ throw away its fields.\n      if !exists(.resourceLogs) {\n        .\n      } else {\n        # Never build these lists\
+    \ with push(): it copies all of the list at each\n        # step, and a request of a few thousand lines then takes minutes.\
+    \ del() takes\n        # each list out of its owner, which would otherwise hold one more copy of it.\n        .resourceLogs\
+    \ = map_values(array(del(.resourceLogs)) ?? []) -> |resource| {\n          resource.scopeLogs = map_values(array(del(resource.scopeLogs))\
+    \ ?? []) -> |scope| {\n            scope.logRecords = map_values(array(del(scope.logRecords)) ?? []) -> |item| {\n   \
+    \           body = to_string(item.body.stringValue) ?? \"\"\n              unclean = match(body, r'\\x1b\\[')\n      \
+    \        if body != \"\" && (is_null(item.severityText) || item.severityText == \"\" || unclean) {\n                clean\
+    \ = replace(replace(body, r'\\x1b\\[[0-9;]*[A-Za-z]', \"\"), \"\\r\", \"\")\n                message = clean\n       \
+    \         level = \"\"\n                logger = \"\"\n                fields = {}\n                parsed = false\n\n\
+    \                payload = if starts_with(clean, \"{\") { parse_json(clean) ?? null } else { null }\n                if\
+    \ is_object(payload) {\n                  candidate = to_string(get(payload, [\"message\"]) ?? get(payload, [\"msg\"])\
+    \ ?? get(payload, [\"Message\"]) ?? get(payload, [\"event\"]) ?? \"\") ?? \"\"\n                  if candidate != \"\"\
+    \ { message = candidate }\n                  level = to_string(get(payload, [\"level\"]) ?? get(payload, [\"severity\"\
+    ]) ?? get(payload, [\"lvl\"]) ?? get(payload, [\"severity_text\"]) ?? \"\") ?? \"\"\n                  logger = to_string(get(payload,\
+    \ [\"target\"]) ?? get(payload, [\"logger\"]) ?? get(payload, [\"module\"]) ?? get(payload, [\"component\"]) ?? \"\")\
+    \ ?? \"\"\n                  fields = payload\n                  for_each([\"message\", \"msg\", \"Message\", \"event\"\
+    , \"level\", \"severity\", \"lvl\", \"log\", \"target\", \"logger\", \"module\", \"component\", \"timestamp\", \"time\"\
+    , \"ts\", \"severity_text\"]) -> |_j, key| {\n                    fields = remove!(fields, [key])\n                  }\n\
+    \                  parsed = true\n                }\n                if !parsed {\n                  head = parse_regex(clean,\
+    \ r'(?i)^(?P<ts>\\d{4}-\\d\\d-\\d\\dT[0-9:.]+Z)?\\s*(?P<level>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|ERR|CRIT|CRITICAL|FATAL|PANIC|NOTICE)\\\
+    s+(?P<logger>[A-Za-z0-9_:.\\-/]+):\\s+(?P<rest>.*)$$') ?? {}\n                  if head.level != null {\n            \
+    \        level = downcase(string!(head.level))\n                    logger = string!(head.logger)\n                  \
+    \  tail = parse_regex(string!(head.rest), r'^(?P<text>.*?)(?:\\s+(?P<kv>[A-Za-z0-9_.\\-]+=.*))?$$') ?? {}\n          \
+    \          text = strip_whitespace(to_string(tail.text))\n                    if text != \"\" { message = text }\n   \
+    \                 if tail.kv != null {\n                      tail_fields = parse_logfmt(string!(tail.kv)) ?? {}\n   \
+    \                   if is_object(tail_fields) { fields = tail_fields }\n                    }\n                  } else\
+    \ {\n                    token = parse_regex(clean, r'(?i)^(?:\\S+\\s+){0,3}[\\[\\(]?(?P<level>TRACE|DEBUG|INFO|WARN|WARNING|ERROR|ERR|CRIT|CRITICAL|FATAL|PANIC|NOTICE)[\\\
+    ]\\)]?[: ]') ?? {}\n                    if token.level != null { level = downcase(string!(token.level)) }\n          \
+    \        }\n                }\n\n                level = downcase(strip_whitespace(level))\n                severity =\
+    \ if includes([\"warn\", \"warning\"], level) { \"warn\"\n                } else if includes([\"err\", \"error\"], level)\
+    \ { \"error\"\n                } else if includes([\"crit\", \"critical\", \"fatal\", \"panic\", \"alert\", \"emerg\"\
+    , \"emergency\"], level) { \"fatal\"\n                } else if includes([\"trace\"], level) { \"trace\"\n           \
+    \     } else if includes([\"debug\"], level) { \"debug\"\n                } else if includes([\"info\", \"notice\", \"\
+    information\"], level) { \"info\"\n                } else { \"\" }\n                if severity != \"\" {\n          \
+    \        item.severityText = upcase(severity)\n                  item.severityNumber = if severity == \"trace\" { 1\n\
+    \                    } else if severity == \"debug\" { 5\n                    } else if severity == \"info\" { 9\n   \
+    \                 } else if severity == \"warn\" { 13\n                    } else if severity == \"error\" { 17\n    \
+    \                } else { 21 }\n                }\n                if logger != \"\" {\n                  item.attributes\
+    \ = push(array(item.attributes) ?? [], {\"key\": \"logger\", \"value\": {\"stringValue\": logger}})\n                \
+    \  scope.scope.name = logger\n                }\n                for_each(object!(fields)) -> |key, value| {\n       \
+    \           text_value = to_string(value) ?? \"\"\n                  typed = if is_integer(value) { {\"intValue\": value}\n\
+    \                    } else if is_float(value) { {\"doubleValue\": value}\n                    } else if is_boolean(value)\
+    \ { {\"boolValue\": value}\n                    } else if is_object(value) || is_array(value) { {\"stringValue\": encode_json(value)}\n\
+    \                    } else if match(text_value, r'^(?:0|-?[1-9][0-9]{0,17})$$') { {\"intValue\": to_int(text_value) ??\
+    \ 0}\n                    } else { {\"stringValue\": text_value} }\n                  item.attributes = push(array(item.attributes)\
+    \ ?? [], {\"key\": key, \"value\": typed})\n                }\n                item.body = {\"stringValue\": message}\n\
+    \              }\n              item\n            }\n            scope\n          }\n          resource\n        }\n \
+    \     }\n  eagle_inline_spans:\n    type: remap\n    inputs: [otlp.traces]\n    drop_on_error: true\n    drop_on_abort:\
+    \ true\n    source: |\n      # Storage keeps a span and drops its scope, so each span carries what the scope says.\n \
+    \     if exists(.resourceSpans) {\n        .resourceSpans = map_values(array(del(.resourceSpans)) ?? []) -> |resource|\
+    \ {\n          resource.scopeSpans = map_values(array(del(resource.scopeSpans)) ?? []) -> |scope| {\n            scope_meta\
+    \ = map_values(array(scope.scope.attributes) ?? [], recursive: true) -> |v| {\n              if exists(v.bytesValue) {\
+    \ {\"stringValue\":encode_base64(string(v.bytesValue) ?? \"\")} } else { v }\n            }\n            marker = encode_json(scope_meta)\n\
+    \            scope.spans = map_values(array(del(scope.spans)) ?? []) -> |span| {\n              span.attributes = filter(array(span.attributes)\
+    \ ?? []) -> |_a, attr| { attr.key != \"eagle.scope_attributes_json\" }\n              span.attributes = push(span.attributes,\
+    \ {\"key\":\"eagle.scope_attributes_json\",\"value\":{\"stringValue\":marker}})\n              span\n            }\n \
+    \           scope\n          }\n          resource\n        }\n      }\n  eagle_inline_metrics:\n    type: remap\n   \
+    \ inputs: [otlp.metrics]\n    drop_on_error: true\n    drop_on_abort: true\n    source: |\n      .\n  eagle_trigger_feed:\n\
+    \    type: filter\n    inputs: [eagle_inline_logs]\n    condition: 'false'\n"
+  rules.lua: 'return { rev = "local-empty", rules = {} }
+
+    '
+kind: ConfigMap
+metadata:
+  name: eagle-pipeline-initial-c9gff726bk
