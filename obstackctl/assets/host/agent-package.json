@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0-45",
-  "sha256": "6258d445a551817b8d8858790ba7ac74861a0fe4ce6c39af526fb691db92bfeb",
-  "image": "docker.io/obstackit/infra-agent@sha256:995b531d7b2d148194d0d0f6b046956d4638f3eeeb902b3a1164c70c1911bd78"
+  "version": "0.1.0-46",
+  "sha256": "190034b79ec331b1afee45a03dffdbdc4250fc57c9912cfeab1bb015d2f111ac",
+  "image": "docker.io/obstackit/infra-agent@sha256:4dac18bfb47e2b90811dcd31a0b17c40f53b35d24434df1b4e2f6576a6456a41"
 }
