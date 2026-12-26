@@ -102,6 +102,8 @@ Use a dedicated Linux x86-64 node with Docker, cgroup v2, a supported kernel (7.
   --node-license-key-file /private/bee-key-on-monitor-01
 ```
 
+Everything the node sends belongs to the `production` environment, which the console shows first. Name another with `--environment staging`. The agent finds what runs on the node and collects its metrics, journal, inventory, containers and web server logs by itself. The host's **Collection** tab in Eagle lists what it found and does not collect, such as a Redis that you have not authorized or a MySQL that needs an account, with what each of them takes.
+
 On a fresh node the launcher verifies and downloads the free Eagle Infra Agent package from its signed public Docker Hub image. Use `--agent-package /path/to/package.deb` to supply a local package. To publish an updated agent package from the release workstation, run `./obstack release-agent`, commit the generated package pin and run `./obstack release`. The publisher can also import the official package using `./obstack release-agent --package /path/to/package.deb`. The Bee license-key path is on the monitored node and is used only for initial activation. Public mode verifies and pulls the released Bee image by digest. Local mode uses `--mode local` and streams the workstation-built Bee image into the node's Docker daemon. The node must reach the console and ingest origins, including the workstation client-TLS bridge for the isolated local trial. The trial's VM connects through an SSH reverse tunnel to a private Unix socket. The workstation TLS key stays on the operator's machine.
 
 ## Blueprint provenance

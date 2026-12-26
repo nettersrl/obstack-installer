@@ -17,6 +17,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("config")
 parser.add_argument("target", help="SSH destination, with host key already trusted")
 parser.add_argument("--ssh-config")
+parser.add_argument("--environment", default="production")
 args = parser.parse_args()
 if not re.fullmatch(r"[a-zA-Z0-9._@:-]+", args.target) or args.target.startswith("-"):
     parser.error("Invalid SSH target")
@@ -66,6 +67,7 @@ else:
         "/api/hosts/enrollment-tokens",
         {
             "collector_id": "main",
+            "environment": args.environment,
             "producers": [
                 {"name": "infra", "signals": ["logs", "metrics"]},
                 {"name": "bee", "signals": ["traces", "metrics"]},
@@ -81,11 +83,9 @@ else:
     )
     if tls:
         write("/etc/eagle-infra-agent/server-ca.pem", (c.state / "ca.crt").read_text())
+    # The agent collects what runs on the host, and tells Eagle of what needs an account.
     write(
-        "/etc/eagle-infra-agent/agent.toml",
-        f"eagle_url = {json.dumps(origin)}\n"
-        + tls
-        + 'exporters.enabled = ["host_metrics", "host_logs", "inventory", "bee"]\n',
+        "/etc/eagle-infra-agent/agent.toml", f"eagle_url = {json.dumps(origin)}\n" + tls
     )
     write("/etc/eagle-infra-agent/enrollment.token", token)
     remote("sudo systemctl restart eagle-infra-agent")

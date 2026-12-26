@@ -18,6 +18,11 @@ p.add_argument("--mode", choices=["local", "public"], default="public")
 p.add_argument("--release", type=Path)
 p.add_argument("--ssh-config")
 p.add_argument(
+    "--environment",
+    default="production",
+    help="Environment that Eagle writes on everything the node sends",
+)
+p.add_argument(
     "--agent-package",
     type=Path,
     help="Install this Eagle Infra Agent deb when the agent is absent",
@@ -29,6 +34,8 @@ p.add_argument(
 a = p.parse_args()
 if not re.fullmatch(r"[a-zA-Z0-9._@:-]+", a.target) or a.target.startswith("-"):
     p.error("Invalid SSH target")
+if not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", a.environment):
+    p.error("Name the environment in lowercase, such as production or staging")
 source = a.release or (
     Path.home() / ".local/state/obstackctl-release/local.json"
     if a.mode == "local"
@@ -78,6 +85,8 @@ subprocess.run(
         str(Path(__file__).with_name("enroll-host.py")),
         a.config,
         a.target,
+        "--environment",
+        a.environment,
         *(["--ssh-config", a.ssh_config] if a.ssh_config else []),
     ],
     check=True,
