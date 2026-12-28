@@ -1527,6 +1527,20 @@
       "h": 2
      },
      {
+      "tab_id": "offenders",
+      "step": "window",
+      "unit": "s/s",
+      "id": "offender-prepared",
+      "title": "Accounts by time in prepared statements · window average",
+      "signal": "metrics",
+      "query": "topk(10, sum by (host_name, host_id, mysql_instance, mysql_user, client_address) (rate(mysql_account_prepared_time_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "toplist",
+      "x": 0,
+      "y": 8,
+      "w": 12,
+      "h": 2
+     },
+     {
       "tab_id": "instances",
       "unit": "%",
       "thresholds": [
@@ -3731,7 +3745,7 @@
         "below": true
        }
       ],
-      "query": "min by (host_name, host_id, service_instance_id, service_name) (up{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\",service_name=\"rabbitmq\"})",
+      "query": "min by (host_name, host_id, service_instance_id, service_name) (server_up{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\",service_name=\"rabbitmq\"})",
       "x": 6,
       "y": 6,
       "w": 6,
@@ -4023,7 +4037,7 @@
         "below": true
        }
       ],
-      "query": "min by (host_name, host_id, service_instance_id, service_name) (up{eagle_producer=\"infra\",host_id=~\"$Host\",service_name=~\"coredns|etcd\"})",
+      "query": "min by (host_name, host_id, service_instance_id, service_name) (server_up{eagle_producer=\"infra\",host_id=~\"$Host\",service_name=~\"coredns|etcd\"})",
       "x": 6,
       "y": 2,
       "w": 6,
@@ -4038,7 +4052,7 @@
      "values": [
       "*"
      ],
-     "selector": "up{eagle_producer=\"infra\"}"
+     "selector": "server_up{eagle_producer=\"infra\"}"
     }
    ],
    "time_range_default": null
