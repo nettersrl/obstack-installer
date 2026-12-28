@@ -565,6 +565,10 @@
       "name": "Schemas"
      },
      {
+      "id": "offenders",
+      "name": "Offenders"
+     },
+     {
       "id": "slow",
       "name": "Slow queries"
      },
@@ -1412,6 +1416,196 @@
       "y": 10,
       "w": 12,
       "h": 1
+     },
+     {
+      "tab_id": "offenders",
+      "step": "window",
+      "unit": "s/s",
+      "id": "offender-accounts",
+      "title": "Accounts by statement time · window average",
+      "signal": "metrics",
+      "query": "topk(10, sum by (host_name, host_id, mysql_instance, mysql_user, client_address) (rate(mysql_account_statement_time_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "toplist",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "offenders",
+      "step": "window",
+      "unit": "statements/s",
+      "id": "offender-account-rate",
+      "title": "Accounts by statements · window average",
+      "signal": "metrics",
+      "query": "topk(10, sum by (host_name, host_id, mysql_instance, mysql_user, client_address) (rate(mysql_account_executions_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "toplist",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "offenders",
+      "step": "window",
+      "unit": "s/s",
+      "id": "offender-digests",
+      "title": "Statements by time · window average",
+      "signal": "metrics",
+      "query": "topk(10, sum by (host_name, host_id, mysql_instance, mysql_digest, db_schema) (rate(mysql_digest_statement_time_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "toplist",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "offenders",
+      "step": "window",
+      "unit": "rows/s",
+      "id": "offender-rows",
+      "title": "Statements by rows examined · window average",
+      "signal": "metrics",
+      "query": "topk(10, sum by (host_name, host_id, mysql_instance, mysql_digest, db_schema) (rate(mysql_digest_rows_examined_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "toplist",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "offenders",
+      "unit": "s/s",
+      "id": "offender-account-trend",
+      "title": "Statement time by account",
+      "signal": "metrics",
+      "query": "(sum by (host_name, host_id, mysql_instance, mysql_user, client_address) (rate(mysql_account_statement_time_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval]))) and on (host_name, host_id, mysql_instance, mysql_user, client_address) topk(10, sum by (host_name, host_id, mysql_instance, mysql_user, client_address) (rate(mysql_account_statement_time_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "offenders",
+      "step": "window",
+      "unit": "statements/s",
+      "id": "offender-digest-rate",
+      "title": "Statements by executions · window average",
+      "signal": "metrics",
+      "query": "topk(10, sum by (host_name, host_id, mysql_instance, mysql_digest, db_schema) (rate(mysql_digest_executions_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "toplist",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "offenders",
+      "step": "window",
+      "id": "offender-connections",
+      "title": "Connections by account · window peak",
+      "signal": "metrics",
+      "query": "topk(10, max by (host_name, host_id, mysql_instance, mysql_user, client_address) (max_over_time(mysql_account_connections{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__range])))",
+      "viz": "toplist",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "offenders",
+      "id": "offender-guide",
+      "title": "Find who does it",
+      "signal": "metrics",
+      "query": "",
+      "viz": "note",
+      "text": "One second per second is one statement running all the time. A client is the address that the server sees. Look up a fingerprint in Query tuning, where the statement is shown without its values. Only the twenty heaviest accounts and statements of each instance are told.",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 60,
+        "tone": "warning"
+       },
+       {
+        "value": 80,
+        "tone": "critical"
+       }
+      ],
+      "id": "connections-share",
+      "title": "Connections used of max_connections",
+      "signal": "metrics",
+      "query": "100 * max by (host_name, host_id, mysql_instance) (mysql_threads_ratio{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\",kind=\"connected\"}) / (max by (host_name, host_id, mysql_instance) (mysql_connection_limit{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}) > 0)",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 12,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "instances",
+      "unit": "s",
+      "id": "mean-statement",
+      "title": "Mean time per statement",
+      "signal": "metrics",
+      "query": "sum by (host_name, host_id, mysql_instance) (rate(mysql_account_statement_time_seconds_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval])) / (sum by (host_name, host_id, mysql_instance) (rate(mysql_account_executions_total{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"}[$__rate_interval])) > 0)",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 12,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "contention",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 600,
+        "tone": "warning"
+       },
+       {
+        "value": 3600,
+        "tone": "critical"
+       }
+      ],
+      "id": "oldest-transaction",
+      "title": "Oldest open transaction",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance) (mysql_transaction_oldest_seconds{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "contention",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 10,
+        "tone": "critical"
+       }
+      ],
+      "id": "waiting-for-lock",
+      "title": "Sessions waiting for a table lock",
+      "signal": "metrics",
+      "query": "max by (host_name, host_id, mysql_instance) (mysql_sessions_waiting_for_lock{eagle_producer=\"mysql\",host_id=~\"$Host\",mysql_instance=~\"$Instance\"})",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
      }
     ]
    },
@@ -1437,7 +1631,7 @@
  },
  {
   "id": "redis",
-  "requirements": "Requires metrics read access and an approved Eagle Redis receiver. Memory limit, eviction policy, refused writes, role, replica and per-command panels need an agent version that collects them.",
+  "requirements": "Requires metrics read access and an approved Eagle Redis receiver. Memory limit, eviction policy, refused writes, role, replica, slow command, client and per-command panels need an agent version that collects them.",
   "document": {
    "name": "Redis",
    "layout": {
@@ -1514,12 +1708,58 @@
       "tab_id": "overview",
       "signal": "metrics",
       "viz": "timeseries",
+      "id": "clients-share",
+      "title": "Connected clients of maxclients",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 60,
+        "tone": "warning"
+       },
+       {
+        "value": 80,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, redis_instance, swarm_service_name) (redis_clients_connected{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}) / (max by (host_name, host_id, redis_instance, swarm_service_name) (redis_clients_limit{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}) > 0)",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "slow-share",
+      "title": "Time spent in slow commands",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 5,
+        "tone": "warning"
+       },
+       {
+        "value": 20,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, redis_instance, swarm_service_name) (redis_slow_commands_ratio{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
       "id": "rejected",
       "title": "Rejected connections per second",
       "unit": "connections/s",
       "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_connections_rejected_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
       "x": 6,
-      "y": 2,
+      "y": 4,
       "w": 6,
       "h": 2
      },
@@ -1531,7 +1771,7 @@
       "title": "Clients blocked on a list, stream or wait",
       "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_clients_blocked{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
       "x": 0,
-      "y": 4,
+      "y": 6,
       "w": 6,
       "h": 2
      },
@@ -1554,7 +1794,7 @@
       ],
       "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (resets(redis_uptime_seconds_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range]))",
       "x": 6,
-      "y": 4,
+      "y": 6,
       "w": 6,
       "h": 2
      },
@@ -1567,7 +1807,7 @@
       "unit": "B/s",
       "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_net_input_bytes_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
       "x": 0,
-      "y": 6,
+      "y": 8,
       "w": 6,
       "h": 2
      },
@@ -1580,7 +1820,7 @@
       "unit": "B/s",
       "query": "sum by (host_name, host_id, redis_instance, swarm_service_name) (rate(redis_net_output_bytes_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__rate_interval]))",
       "x": 6,
-      "y": 6,
+      "y": 8,
       "w": 6,
       "h": 2
      },
@@ -1813,11 +2053,55 @@
       "tab_id": "replication",
       "signal": "metrics",
       "viz": "timeseries",
+      "id": "link-down",
+      "title": "Replica does not hear its primary (1 = so)",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_replication_link_down{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "unsaved-failing",
+      "title": "Saving to disk fails (1 = so)",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, redis_instance, swarm_service_name, kind) (redis_persistence_failing{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "replication",
+      "signal": "metrics",
+      "viz": "timeseries",
       "id": "unsaved",
       "title": "Changes since the last RDB save",
       "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_rdb_changes_since_last_save{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"})",
       "x": 0,
-      "y": 4,
+      "y": 6,
       "w": 6,
       "h": 2
      },
@@ -1840,7 +2124,7 @@
       ],
       "query": "max by (host_name, host_id, redis_instance, swarm_service_name) (redis_latest_fork_microseconds{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}) / 1000",
       "x": 6,
-      "y": 4,
+      "y": 6,
       "w": 6,
       "h": 2
      },
@@ -1855,7 +2139,61 @@
       "h": 1,
       "text": "A replica whose stream rate falls below its primary's is lagging; a primary that loses connected replicas has nowhere to fail over. Unsaved changes that keep growing mean background saves are failing or disabled. Long forks pause command processing while Redis snapshots or rewrites its log.",
       "x": 0,
-      "y": 6
+      "y": 8
+     },
+     {
+      "tab_id": "commands",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "slow-senders",
+      "title": "Slow commands by sender · seconds in five minutes, window peak",
+      "unit": "s",
+      "step": "window",
+      "query": "topk(10, max by (host_name, host_id, redis_instance, swarm_service_name, redis_command, client_address) (max_over_time(redis_slow_commands_recent_seconds{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range])))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "commands",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "slow-counts",
+      "title": "Slow commands by sender · count in five minutes, window peak",
+      "step": "window",
+      "query": "topk(10, max by (host_name, host_id, redis_instance, swarm_service_name, redis_command, client_address) (max_over_time(redis_slow_commands_recent{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range])))",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "commands",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "client-connections",
+      "title": "Clients with the most connections · window peak",
+      "step": "window",
+      "query": "topk(10, max by (host_name, host_id, redis_instance, swarm_service_name, client_address, client_name) (max_over_time(redis_client_connections{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range])))",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "commands",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "client-output",
+      "title": "Answers that clients have not read · window peak",
+      "unit": "B",
+      "step": "window",
+      "query": "topk(10, max by (host_name, host_id, redis_instance, swarm_service_name, client_address, client_name) (max_over_time(redis_client_output_buffer_bytes{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range])))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
      },
      {
       "tab_id": "commands",
@@ -1867,7 +2205,7 @@
       "step": "window",
       "query": "topk(10, sum by (host_name, host_id, redis_instance, swarm_service_name, cmd) (rate(redis_cmd_calls_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range])))",
       "x": 0,
-      "y": 0,
+      "y": 4,
       "w": 6,
       "h": 2
      },
@@ -1881,7 +2219,7 @@
       "step": "window",
       "query": "topk(10, sum by (host_name, host_id, redis_instance, swarm_service_name, cmd) (rate(redis_cmd_usec_microseconds_total{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\"}[$__range]))) / 1e6",
       "x": 6,
-      "y": 0,
+      "y": 4,
       "w": 6,
       "h": 2
      },
@@ -1905,7 +2243,7 @@
       ],
       "query": "topk(10, max by (host_name, host_id, redis_instance, swarm_service_name, cmd) (max_over_time(redis_cmd_latency_seconds{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\",percentile=\"p99\"}[$__range])))",
       "x": 0,
-      "y": 2,
+      "y": 6,
       "w": 6,
       "h": 2
      },
@@ -1928,7 +2266,7 @@
       ],
       "query": "(max by (host_name, host_id, redis_instance, swarm_service_name, cmd) (redis_cmd_latency_seconds{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\",percentile=\"p99\"})) and on (host_name, host_id, redis_instance, swarm_service_name, cmd) topk(10, max by (host_name, host_id, redis_instance, swarm_service_name, cmd) (max_over_time(redis_cmd_latency_seconds{eagle_producer=\"redis\",redis_engine!=\"kvrocks\",host_id=~\"$Host\",redis_instance=~\"$Instance\",swarm_service_name=~\"$Service\",percentile=\"p99\"}[$__range])))",
       "x": 6,
-      "y": 2,
+      "y": 6,
       "w": 6,
       "h": 2
      }
@@ -2885,6 +3223,59 @@
       "h": 2
      },
      {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 10,
+        "tone": "critical"
+       }
+      ],
+      "id": "backend-queued",
+      "title": "Requests waiting for a server by backend",
+      "signal": "metrics",
+      "query": "max by (host_name, haproxy_proxy_name) (haproxy_requests_queued_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"BACKEND\"})",
+      "viz": "timeseries",
+      "x": 0,
+      "y": 12,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "backends",
+      "variable_names": [
+       "Host",
+       "Proxy"
+      ],
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "id": "backend-connect-share",
+      "title": "Connections to servers that failed or were tried again",
+      "signal": "metrics",
+      "query": "100 * (sum by (host_name, haproxy_proxy_name) (rate(haproxy_connections_errors_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"BACKEND\"}[$__rate_interval])) + sum by (host_name, haproxy_proxy_name) (rate(haproxy_connections_retries_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"BACKEND\"}[$__rate_interval]))) / (sum by (host_name, haproxy_proxy_name) (rate(haproxy_sessions_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",haproxy_proxy_name=~\"$Proxy\",haproxy_service_name=\"BACKEND\"}[$__rate_interval])) > 0)",
+      "viz": "timeseries",
+      "x": 6,
+      "y": 12,
+      "w": 6,
+      "h": 2
+     },
+     {
       "tab_id": "logs",
       "variable_names": [
        "Host"
@@ -2965,8 +3356,697 @@
   }
  },
  {
+  "id": "postgresql",
+  "requirements": "Requires metrics read access and an approved Eagle agent with an account in the role pg_monitor.",
+  "document": {
+   "name": "PostgreSQL",
+   "layout": {
+    "version": 2,
+    "description": "Find what a PostgreSQL instance is short of: connections and who holds them, transactions that stay open, sessions waiting for a lock, cache misses and a replica that is behind.",
+    "tabs": [
+     {
+      "id": "overview",
+      "name": "Overview"
+     },
+     {
+      "id": "clients",
+      "name": "Clients"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "transactions",
+      "title": "Transactions per second",
+      "unit": "transactions/s",
+      "query": "sum by (host_name, host_id, postgres_instance) (rate(postgresql_commits_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}[$__rate_interval])) + sum by (host_name, host_id, postgres_instance) (rate(postgresql_rollbacks_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "rollbacks",
+      "title": "Rolled back transactions per second",
+      "unit": "transactions/s",
+      "query": "sum by (host_name, host_id, postgres_instance) (rate(postgresql_rollbacks_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "connections",
+      "title": "Connections used of max_connections",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 60,
+        "tone": "warning"
+       },
+       {
+        "value": 80,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, postgres_instance) (postgresql_connections_used{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}) / (max by (host_name, host_id, postgres_instance) (postgresql_connections_limit{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}) > 0)",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "waiting",
+      "title": "Sessions waiting for a lock",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 10,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, postgres_instance) (postgresql_sessions_waiting_for_lock{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "oldest",
+      "title": "Oldest open transaction",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 600,
+        "tone": "warning"
+       },
+       {
+        "value": 3600,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, postgres_instance) (postgresql_transaction_oldest_seconds{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "replay",
+      "title": "Replica behind its primary",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 60,
+        "tone": "warning"
+       },
+       {
+        "value": 300,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, postgres_instance) (postgresql_replay_lag_seconds{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"})",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "cache-misses",
+      "title": "Blocks read from disk",
+      "unit": "%",
+      "query": "100 * sum by (host_name, host_id, postgres_instance) (rate(postgresql_blks_read_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}[$__rate_interval])) / ((sum by (host_name, host_id, postgres_instance) (rate(postgresql_blks_read_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}[$__rate_interval])) + sum by (host_name, host_id, postgres_instance) (rate(postgresql_blks_hit_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}[$__rate_interval]))) > 0)",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "deadlocks",
+      "title": "Deadlocks in the window",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 10,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id, postgres_instance, postgresql_database_name) (increase(postgresql_deadlocks_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}[$__range]))",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "clients",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "account-connections",
+      "title": "Connections by account and client · window peak",
+      "step": "window",
+      "query": "topk(10, max by (host_name, host_id, postgres_instance, postgres_user, client_address, db_name) (max_over_time(postgresql_account_connections{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}[$__range])))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "clients",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "account-active",
+      "title": "Statements running by account and client · window average",
+      "step": "window",
+      "query": "topk(10, avg by (host_name, host_id, postgres_instance, postgres_user, client_address, db_name) (avg_over_time(postgresql_account_active{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",postgres_instance=~\"$Instance\"}[$__range])))",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Host",
+     "key": "host_id",
+     "values": [
+      "*"
+     ],
+     "selector": "postgresql_connections_limit{eagle_producer=\"infra\"}"
+    },
+    {
+     "name": "Instance",
+     "key": "postgres_instance",
+     "values": [
+      "*"
+     ],
+     "selector": "postgresql_connections_limit{eagle_producer=\"infra\"}"
+    }
+   ],
+   "time_range_default": null
+  }
+ },
+ {
+  "id": "rabbitmq",
+  "requirements": "Requires metrics read access, an approved Eagle agent and the RabbitMQ plugin rabbitmq_prometheus.",
+  "document": {
+   "name": "RabbitMQ",
+   "layout": {
+    "version": 2,
+    "description": "Find the queue that grows and why: messages waiting, consumers, what is published and delivered, and the memory and disk alarms that stop every publisher.",
+    "tabs": [
+     {
+      "id": "overview",
+      "name": "Overview"
+     },
+     {
+      "id": "queues",
+      "name": "Queues"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "alarms",
+      "title": "Publishers blocked by an alarm (1 = so)",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, service_instance_id) (rabbitmq_alarms_memory_used_watermark{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"}) + max by (host_name, host_id, service_instance_id) (rabbitmq_alarms_free_disk_space_watermark{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "ready",
+      "title": "Messages waiting",
+      "query": "max by (host_name, host_id, service_instance_id) (rabbitmq_queue_messages_ready{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "published",
+      "title": "Messages published per second",
+      "unit": "messages/s",
+      "query": "sum by (host_name, host_id, service_instance_id) (rate(rabbitmq_global_messages_received_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "delivered",
+      "title": "Messages delivered per second",
+      "unit": "messages/s",
+      "query": "sum by (host_name, host_id, service_instance_id) (rate(rabbitmq_global_messages_delivered_total{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "memory",
+      "title": "Memory used of its limit",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 75,
+        "tone": "warning"
+       },
+       {
+        "value": 95,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, service_instance_id) (rabbitmq_process_resident_memory_bytes{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"}) / (max by (host_name, host_id, service_instance_id) (rabbitmq_resident_memory_limit_bytes{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"}) > 0)",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "files",
+      "title": "Files open of its limit",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 75,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, service_instance_id) (rabbitmq_process_open_fds{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"}) / (max by (host_name, host_id, service_instance_id) (rabbitmq_process_max_fds{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"}) > 0)",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "connections",
+      "title": "Connections",
+      "query": "max by (host_name, host_id, service_instance_id) (rabbitmq_connections{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"})",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "answers",
+      "title": "Tells its metrics (1 = yes)",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning",
+        "below": true
+       },
+       {
+        "value": 0,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "query": "min by (host_name, host_id, service_instance_id, service_name) (up{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\",service_name=\"rabbitmq\"})",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "queues",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "queue-ready",
+      "title": "Longest queues · window peak",
+      "step": "window",
+      "query": "topk(10, max by (host_name, host_id, service_instance_id, vhost, queue) (max_over_time(rabbitmq_detailed_queue_messages_ready{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"}[$__range])))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "queues",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "queue-unacked",
+      "title": "Messages taken and not finished · window peak",
+      "step": "window",
+      "query": "topk(10, max by (host_name, host_id, service_instance_id, vhost, queue) (max_over_time(rabbitmq_detailed_queue_messages_unacked{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"}[$__range])))",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "queues",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "queue-consumers",
+      "title": "Consumers by queue",
+      "step": "window",
+      "query": "max by (host_name, host_id, service_instance_id, vhost, queue) (rabbitmq_detailed_queue_consumers{eagle_producer=\"infra\",host_id!=\"\",host_id=~\"$Host\",service_instance_id=~\"$Instance\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Host",
+     "key": "host_id",
+     "values": [
+      "*"
+     ],
+     "selector": "rabbitmq_connections{eagle_producer=\"infra\"}"
+    },
+    {
+     "name": "Instance",
+     "key": "service_instance_id",
+     "values": [
+      "*"
+     ],
+     "selector": "rabbitmq_connections{eagle_producer=\"infra\"}"
+    }
+   ],
+   "time_range_default": null
+  }
+ },
+ {
+  "id": "kubernetes-control-plane",
+  "requirements": "Requires metrics read access and an approved Eagle agent on the nodes. The API needs the agent's kubeconfig; etcd and CoreDNS must tell their metrics in plain HTTP to their own host.",
+  "document": {
+   "name": "Kubernetes control plane",
+   "layout": {
+    "version": 2,
+    "description": "See whether a Kubernetes cluster can still change and its services find each other: the API's answers, etcd's leader, disk and space, and CoreDNS.",
+    "tabs": [
+     {
+      "id": "overview",
+      "name": "Overview"
+     },
+     {
+      "id": "dns",
+      "name": "CoreDNS"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "api-failed",
+      "title": "Kubernetes API does not answer (1 = so)",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id) (kubernetes_api_failed{eagle_producer=\"infra\",host_id=~\"$Host\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "api-seconds",
+      "title": "Time to an answer of the Kubernetes API",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 0.5,
+        "tone": "warning"
+       },
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id) (kubernetes_api_seconds{eagle_producer=\"infra\",host_id=~\"$Host\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "etcd-leader",
+      "title": "etcd knows its leader (1 = yes)",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning",
+        "below": true
+       },
+       {
+        "value": 0,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "query": "min by (host_name, host_id, service_instance_id) (etcd_server_has_leader{eagle_producer=\"infra\",host_id=~\"$Host\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "etcd-changes",
+      "title": "Leader elections in the window",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id, service_instance_id) (increase(etcd_server_leader_changes_seen_total{eagle_producer=\"infra\",host_id=~\"$Host\"}[$__range]))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "etcd-fsync",
+      "title": "Mean time of an etcd write to disk",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 0.01,
+        "tone": "warning"
+       },
+       {
+        "value": 0.03,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id, service_instance_id) (rate(etcd_disk_wal_fsync_duration_seconds_sum{eagle_producer=\"infra\",host_id=~\"$Host\"}[$__rate_interval])) / (sum by (host_name, host_id, service_instance_id) (rate(etcd_disk_wal_fsync_duration_seconds_count{eagle_producer=\"infra\",host_id=~\"$Host\"}[$__rate_interval])) > 0)",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "overview",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "etcd-space",
+      "title": "etcd database of its limit",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 60,
+        "tone": "warning"
+       },
+       {
+        "value": 80,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, service_instance_id) (etcd_mvcc_db_total_size_in_bytes{eagle_producer=\"infra\",host_id=~\"$Host\"}) / (max by (host_name, host_id, service_instance_id) (etcd_server_quota_backend_bytes{eagle_producer=\"infra\",host_id=~\"$Host\"}) > 0)",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "dns",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "dns-rate",
+      "title": "Questions per second",
+      "unit": "questions/s",
+      "query": "sum by (host_name, host_id, service_instance_id) (rate(coredns_dns_requests_total{eagle_producer=\"infra\",host_id=~\"$Host\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "dns",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "dns-codes",
+      "title": "Answers per second by code",
+      "unit": "answers/s",
+      "query": "sum by (host_name, host_id, service_instance_id, rcode) (rate(coredns_dns_responses_total{eagle_producer=\"infra\",host_id=~\"$Host\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "dns",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "dns-seconds",
+      "title": "Mean time to an answer",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 0.1,
+        "tone": "warning"
+       },
+       {
+        "value": 0.5,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id, service_instance_id) (rate(coredns_dns_request_duration_seconds_sum{eagle_producer=\"infra\",host_id=~\"$Host\"}[$__rate_interval])) / (sum by (host_name, host_id, service_instance_id) (rate(coredns_dns_request_duration_seconds_count{eagle_producer=\"infra\",host_id=~\"$Host\"}[$__rate_interval])) > 0)",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "dns",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "dns-panics",
+      "title": "CoreDNS and etcd tell their metrics (1 = yes)",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning",
+        "below": true
+       },
+       {
+        "value": 0,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "query": "min by (host_name, host_id, service_instance_id, service_name) (up{eagle_producer=\"infra\",host_id=~\"$Host\",service_name=~\"coredns|etcd\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Host",
+     "key": "host_id",
+     "values": [
+      "*"
+     ],
+     "selector": "up{eagle_producer=\"infra\"}"
+    }
+   ],
+   "time_range_default": null
+  }
+ },
+ {
   "id": "host-system",
-  "requirements": "Requires metrics read access and Eagle Infra Agent host metrics. Memory, swap, process and connection-tracking panels need an agent version that collects them. The journal panels also require logs read access and journal collection.",
+  "requirements": "Requires metrics read access and Eagle Infra Agent host metrics. Memory, swap, process, connection-tracking, pressure, limit, clock, DNS and certificate panels need an agent version that collects them. The journal panels also require logs read access and journal collection.",
   "document": {
    "name": "Host System",
    "layout": {
@@ -2988,6 +4068,14 @@
      {
       "id": "network",
       "name": "Network"
+     },
+     {
+      "id": "limits",
+      "name": "Limits & Clock"
+     },
+     {
+      "id": "names",
+      "name": "Names & Certificates"
      },
      {
       "id": "journal",
@@ -3132,6 +4220,54 @@
      },
      {
       "tab_id": "triage",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "triage-stalled",
+      "title": "Standing still for memory or disk · window average",
+      "unit": "%",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 10,
+        "tone": "warning"
+       },
+       {
+        "value": 25,
+        "tone": "critical"
+       }
+      ],
+      "query": "topk(10, 100 * max by (host_name, host_id, resource) (rate(system_pressure_stalled_seconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",kind=\"full\",resource=~\"memory|io\"}[$__range])))",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "triage",
+      "signal": "metrics",
+      "viz": "toplist",
+      "id": "triage-limits",
+      "title": "Nearest to a limit of its own · window peak",
+      "unit": "%",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 75,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "topk(10, 100 * max by (host_name, host_id, limit, name) (max_over_time(system_limit_used_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",name!=\"\"}[$__range])))",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "triage",
       "signal": "logs",
       "viz": "toplist",
       "id": "triage-journal",
@@ -3139,7 +4275,7 @@
       "log_group_by": "host_name",
       "query": "{service_name=\"eagle.host\",host_name=~\".+\",level=~\"error|fatal|critical\"} | host_id!=\"\" | host_id=~\"$Host\" | journal_transport!=\"\"",
       "x": 0,
-      "y": 6,
+      "y": 8,
       "w": 6,
       "h": 2
      },
@@ -3151,7 +4287,7 @@
       "title": "Kernel out-of-memory kills",
       "query": "{service_name=\"eagle.host\",host_name=~\".+\"} |~ \"Out of memory|oom-kill|oom_reaper|Killed process\" | host_id!=\"\" | host_id=~\"$Host\" | journal_transport=\"kernel\"",
       "x": 6,
-      "y": 6,
+      "y": 8,
       "w": 6,
       "h": 2
      },
@@ -3195,6 +4331,88 @@
       "tab_id": "compute",
       "signal": "metrics",
       "viz": "timeseries",
+      "id": "cpu-steal",
+      "title": "CPU time given to other virtual machines",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 5,
+        "tone": "warning"
+       },
+       {
+        "value": 10,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * avg by (host_name, host_id) (system_cpu_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"steal\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "stalled",
+      "title": "Time in which all work stood still, by resource",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 10,
+        "tone": "warning"
+       },
+       {
+        "value": 25,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, resource) (rate(system_pressure_stalled_seconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",kind=\"full\",resource=~\"memory|io\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "stalled-some",
+      "title": "Time in which some work waited, by resource",
+      "unit": "%",
+      "query": "100 * max by (host_name, host_id, resource) (rate(system_pressure_stalled_seconds_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",kind=\"some\"}[$__rate_interval]))",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "oom",
+      "title": "Processes killed for lack of memory",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id) (increase(system_oom_kills_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__range]))",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "compute",
+      "signal": "metrics",
+      "viz": "timeseries",
       "id": "cpu-peak",
       "title": "Busiest logical CPU",
       "unit": "%",
@@ -3210,7 +4428,7 @@
       ],
       "query": "100 * (1 - min by (host_name, host_id) (system_cpu_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"idle\"}))",
       "x": 0,
-      "y": 2,
+      "y": 6,
       "w": 6,
       "h": 2
      },
@@ -3232,7 +4450,7 @@
       ],
       "query": "max by (host_name, host_id) (system_cpu_load_average_1m{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) / count by (host_name, host_id) (system_cpu_utilization_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"idle\"})",
       "x": 6,
-      "y": 2,
+      "y": 6,
       "w": 6,
       "h": 2
      },
@@ -3257,7 +4475,7 @@
       ],
       "query": "100 * max by (host_name, host_id) (system_linux_memory_available_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) / (max by (host_name, host_id) (system_memory_limit_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) > 0)",
       "x": 0,
-      "y": 4,
+      "y": 8,
       "w": 6,
       "h": 2
      },
@@ -3270,7 +4488,7 @@
       "unit": "B",
       "query": "max by (host_name, host_id, state) (system_memory_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"})",
       "x": 6,
-      "y": 4,
+      "y": 8,
       "w": 6,
       "h": 2
      },
@@ -3293,7 +4511,7 @@
       ],
       "query": "100 * sum by (host_name, host_id) (system_paging_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",state=\"used\"}) / (sum by (host_name, host_id) (system_paging_usage_bytes{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) > 0)",
       "x": 0,
-      "y": 6,
+      "y": 10,
       "w": 6,
       "h": 2
      },
@@ -3306,7 +4524,7 @@
       "unit": "faults/s",
       "query": "sum by (host_name, host_id) (rate(system_paging_faults_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",type=\"major\"}[$__rate_interval]))",
       "x": 6,
-      "y": 6,
+      "y": 10,
       "w": 6,
       "h": 2
      },
@@ -3318,7 +4536,7 @@
       "title": "Running and blocked processes",
       "query": "max by (host_name, host_id, status) (system_processes_count{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",status=~\"running|blocked\"})",
       "x": 0,
-      "y": 8,
+      "y": 12,
       "w": 6,
       "h": 2
      },
@@ -3331,7 +4549,7 @@
       "unit": "processes/s",
       "query": "sum by (host_name, host_id) (rate(system_processes_created_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval]))",
       "x": 6,
-      "y": 8,
+      "y": 12,
       "w": 6,
       "h": 2
      },
@@ -3573,11 +4791,80 @@
       "tab_id": "network",
       "signal": "metrics",
       "viz": "timeseries",
+      "id": "tcp-retransmits",
+      "title": "TCP segments sent again",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 5,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * sum by (host_name, host_id) (rate(system_tcp_segments_retransmitted_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval])) / (sum by (host_name, host_id) (rate(system_tcp_segments_sent_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval])) > 0)",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "listen-drops",
+      "title": "New connections turned away",
+      "unit": "connections/s",
+      "thresholds": [
+       {
+        "value": 0.1,
+        "tone": "warning"
+       },
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (host_name, host_id) (rate(system_tcp_listen_drops_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "ephemeral-ports",
+      "title": "Local ports held by one destination",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 50,
+        "tone": "warning"
+       },
+       {
+        "value": 80,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id) (system_ephemeral_ports_used{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) / (max by (host_name, host_id) (system_ephemeral_ports_limit{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) > 0)",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "network",
+      "signal": "metrics",
+      "viz": "timeseries",
       "id": "tcp-states",
       "title": "TCP connections by state",
       "query": "sum by (host_name, host_id, state) (system_network_connections{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",protocol=\"tcp\"})",
-      "x": 0,
-      "y": 4,
+      "x": 6,
+      "y": 6,
       "w": 6,
       "h": 2
      },
@@ -3599,8 +4886,8 @@
        }
       ],
       "query": "100 * max by (host_name, host_id) (system_network_conntrack_count{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) / (max by (host_name, host_id) (system_network_conntrack_max{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) > 0)",
-      "x": 6,
-      "y": 4,
+      "x": 0,
+      "y": 8,
       "w": 6,
       "h": 2
      },
@@ -3615,7 +4902,197 @@
       "h": 1,
       "text": "Compare drops and errors with the packet rate on the same interface and direction. If they rise with application latency, check TCP retransmissions by destination in Host Applications. A growing CLOSE_WAIT count points to sockets the local application still needs to close; a full connection-tracking table drops new connections silently.",
       "x": 0,
-      "y": 6
+      "y": 10
+     },
+     {
+      "tab_id": "limits",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "limit-share",
+      "title": "Processes and units near a limit of their own",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 75,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id, limit, name) (system_limit_used_ratio{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",name!=\"\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "limits",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "host-files",
+      "title": "Files open of what the host allows",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 75,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, host_id) (system_files_open{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) / (max by (host_name, host_id) (system_files_limit{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"}) > 0)",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "limits",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "clock-kept",
+      "title": "Clock kept right (1 = yes)",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning",
+        "below": true
+       },
+       {
+        "value": 0,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "query": "min by (host_name, host_id) (system_clock_synchronized{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "limits",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "clock-error",
+      "title": "Most the clock may be wrong",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 0.5,
+        "tone": "warning"
+       },
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id) (system_clock_error_seconds{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "limits",
+      "signal": "metrics",
+      "viz": "note",
+      "id": "limits-guide",
+      "title": "Read a limit",
+      "query": "",
+      "w": 12,
+      "h": 1,
+      "text": "Files is LimitNOFILE of a process, tasks is TasksMax and memory is MemoryMax of a systemd unit. A name appears here from half of its limit on and stays for an hour. One that grows steadily leaks; one that follows the traffic needs a higher limit. Clusters, tokens and certificates need clocks that agree.",
+      "x": 0,
+      "y": 4
+     },
+     {
+      "tab_id": "names",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "certificates",
+      "title": "Days left of each certificate",
+      "unit": "days",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 14,
+        "tone": "warning",
+        "below": true
+       },
+       {
+        "value": 3,
+        "tone": "critical",
+        "below": true
+       }
+      ],
+      "query": "min by (host_name, host_id, tls_endpoint, certificate) (tls_certificate_days_left{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "names",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "dns-failed",
+      "title": "DNS servers that do not answer (1 = none)",
+      "thresholds": [
+       {
+        "value": 0.5,
+        "tone": "warning"
+       },
+       {
+        "value": 1,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, dns_server) (dns_lookup_failed{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "names",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "dns-seconds",
+      "title": "Time to an answer by DNS server",
+      "unit": "s",
+      "thresholds": [
+       {
+        "value": 0.1,
+        "tone": "warning"
+       },
+       {
+        "value": 0.5,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, host_id, dns_server) (dns_lookup_seconds{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "names",
+      "signal": "metrics",
+      "viz": "note",
+      "id": "names-guide",
+      "title": "What is looked at",
+      "query": "",
+      "text": "Every DNS server that the host uses is asked once a minute for the address of Eagle. The certificates are those that an HAProxy has loaded, those that the host's usual TLS ports show and those named under certificates in the agent's settings, read once an hour.",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
      },
      {
       "tab_id": "journal",
@@ -4224,14 +5701,72 @@
      {
       "tab_id": "swarm",
       "signal": "metrics",
+      "viz": "timeseries",
+      "id": "swarm-managers",
+      "title": "Swarm managers, known and reachable",
+      "query": "max by (swarm_cluster_id, swarm_manager_state) (swarm_managers{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\"})",
+      "x": 0,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "swarm-processes",
+      "title": "Threads and processes of the task limit",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 75,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (swarm_service_name) (container_pids_count{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"} or label_replace(container_pids_count{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}, \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\")) / (max by (swarm_service_name) (container_pids_limit{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"} or label_replace(container_pids_limit{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}, \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\")) > 0)",
+      "x": 6,
+      "y": 8,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
+      "viz": "table",
+      "id": "swarm-restarts",
+      "title": "Tasks killed or started again in the window",
+      "step": "window",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "sum by (swarm_service_name) (rate(container_restarts_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"}[$__range]) or label_replace(rate(container_restarts_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}[$__range]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
+      "x": 0,
+      "y": 10,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "swarm",
+      "signal": "metrics",
       "viz": "table",
       "id": "swarm-rx",
       "title": "Network received · window average",
       "step": "window",
       "unit": "B/s",
       "query": "sum by (swarm_service_name) (rate(container_network_io_usage_rx_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"}[$__range]) or label_replace(rate(container_network_io_usage_rx_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}[$__range]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
-      "x": 0,
-      "y": 8,
+      "x": 6,
+      "y": 10,
       "w": 6,
       "h": 2
      },
@@ -4244,8 +5779,8 @@
       "step": "window",
       "unit": "B/s",
       "query": "sum by (swarm_service_name) (rate(container_network_io_usage_tx_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\"}[$__range]) or label_replace(rate(container_network_io_usage_tx_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"}[$__range]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
-      "x": 6,
-      "y": 8,
+      "x": 0,
+      "y": 12,
       "w": 6,
       "h": 2
      },
@@ -4258,8 +5793,8 @@
       "step": "window",
       "unit": "B/s",
       "query": "sum by (swarm_service_name) (rate(container_blockio_io_service_bytes_recursive_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\",operation=\"read\"}[$__range]) or label_replace(rate(container_blockio_io_service_bytes_recursive_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\",operation=\"read\"}[$__range]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
-      "x": 0,
-      "y": 10,
+      "x": 6,
+      "y": 12,
       "w": 6,
       "h": 2
      },
@@ -4272,8 +5807,8 @@
       "step": "window",
       "unit": "B/s",
       "query": "sum by (swarm_service_name) (rate(container_blockio_io_service_bytes_recursive_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name!=\"\",operation=\"write\"}[$__range]) or label_replace(rate(container_blockio_io_service_bytes_recursive_bytes_total{host_id!=\"\",host_id=~\"$Host\",eagle_producer=\"infra\",container_id!=\"\",swarm_service_name=\"\",container_name=~\"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\",operation=\"write\"}[$__range]), \"swarm_service_name\", \"$1\", \"container_name\", \"/?(.+)[.]([1-9][0-9]*|[a-z0-9]{25})[.][a-z0-9]{25}\"))",
-      "x": 6,
-      "y": 10,
+      "x": 0,
+      "y": 14,
       "w": 6,
       "h": 2
      },
