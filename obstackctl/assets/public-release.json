@@ -1,16 +1,16 @@
 {
   "images": {
-    "api": "docker.io/obstackit/eagle@sha256:b1d71d6ed90a6fc90fd0d07602b20d92c9fbd4343584c9c715e749b90af7aa74",
+    "api": "docker.io/obstackit/eagle@sha256:83c2557a9a8cc5e63dfc6c23b77bd7938758e43b69c70cebb2fb908db2a2fa0e",
     "auth": "docker.io/obstackit/auth@sha256:dad6e44173bf3332ca595ecbd1acbcc688421c6dec8669583d41732672d88dc7",
     "bee": "docker.io/obstackit/bee@sha256:d1bdfac858abac2a0646a27e5d283bb7b861e9b11af44d904769f6c26a368fbf",
-    "builder": "docker.io/obstackit/builder@sha256:409469b71774db3d69a5fedc30ce9023e943a12e684dc3896305883fccbc91d1",
-    "gateway": "docker.io/obstackit/ingest-gateway@sha256:458971412f9d7818cf0b0df297a63c6bbf08aa845f0eaa184ccfdf865b689a7f",
+    "builder": "docker.io/obstackit/builder@sha256:eeadcde21fc1c488e2cb86aa24315faf85c71866e156b3bbb7b24891ee444a79",
+    "gateway": "docker.io/obstackit/ingest-gateway@sha256:eba7adbd197d0f27319ff5e89c924fd9e00702a68a7dc3e0821b7ff6440e57ad",
     "piper": "docker.io/obstackit/piper@sha256:c57978b4f4abb1c308bc9fad37161a7b47fbf8d74d7c82192bc53f42fdc4225d",
-    "publisher": "docker.io/obstackit/pipeline-publisher@sha256:caa54f9409867bea01853909347bd1d0ecb05f6dfbbc35384d8d1ef52ae2360f",
-    "runtime": "docker.io/obstackit/functions@sha256:a7a5d0685fe7673c228aed0522ed6b6cd75273c5ab6134d083708042308c8e13",
-    "sre": "docker.io/obstackit/eaglesre@sha256:8bf89251494d4315703010c19613b80f52dd2c20e278773911e8bcb63fbafcf7",
-    "triggers": "docker.io/obstackit/vector-triggers@sha256:dff23e0c848352e90b8e8598f51065f9e3c2be588301426884bdaaff9ca89e1a",
-    "ui": "docker.io/obstackit/eagle-ui@sha256:92d0e0283b8265ce49e3023033c050ec180cbf999060a3dea735598ec80f3988"
+    "publisher": "docker.io/obstackit/pipeline-publisher@sha256:d35ea7a0766070139ac83f813d5a5683b6921bf57a7e76a4a94193711f80cab0",
+    "runtime": "docker.io/obstackit/functions@sha256:63affac78a9ad85494cb644e1d8a51f155850c38036d67896cfb360dc3648330",
+    "sre": "docker.io/obstackit/eaglesre@sha256:f1b3173cf93baf42ce9ef6111ad86057af5572dacd5d2abbe4cd33e125035cd4",
+    "triggers": "docker.io/obstackit/vector-triggers@sha256:18cb2b2b99f7c2be75bf0063d5e69e7ef34b02364cf3af64a531643fcb62936b",
+    "ui": "docker.io/obstackit/eagle-ui@sha256:7ffe9bb45c5bae430981d80eefea71858485c6ddef84778d1f60dce5e0d9a8b8"
   },
   "installer_revision": "88e5d4f4cd310c328360b034fbd86ec7097fd405",
   "mode": "public",
@@ -19,7 +19,7 @@
   "sources": {
     "auth": "fcb6b9411e7370dda9589e93a6086617271c5e3f",
     "bee": "8fe8ff4514c63b23e358f5207498bd51cbc5854b",
-    "eagle": "227d4ec46f3ee73eca893e12bfee3fdfdf6d5a2c",
+    "eagle": "38ef03a052a8d055c158dab27872276937dd6679",
     "piper": "7a798a5e6b9ca7c16cdd4e4c2790d2e17e6760ae"
   }
 }
