@@ -14,7 +14,7 @@ spec:
       labels:
         app: eagle-pipeline
       annotations:
-        obstack.io/ingest-config: {{ include (print $.Template.BasePath "/configmap-eagle-pipeline-base-222cg45dk8.yaml") . | sha256sum }}
+        obstack.io/ingest-config: {{ include (print $.Template.BasePath "/configmap-eagle-pipeline-base-5t9mt289kh.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
       containers:
@@ -340,7 +340,7 @@ spec:
           sizeLimit: 512Mi
         name: feed
       - configMap:
-          name: eagle-pipeline-base-222cg45dk8
+          name: eagle-pipeline-base-5t9mt289kh
         name: base
       - configMap:
           name: eagle-pipeline-initial-c9gff726bk

@@ -4059,6 +4059,618 @@
   }
  },
  {
+  "id": "telemetry-pipeline",
+  "requirements": "Requires metrics read access and an approved Eagle agent on the hosts that run the pipeline. These metrics travel through the pipeline too: while it is blocked, Infrastructure > Pipeline still tells where.",
+  "document": {
+   "name": "Telemetry pipeline",
+   "layout": {
+    "version": 2,
+    "description": "Follow telemetry from the hosts through gateways, collectors and Piper to GreptimeDB: how much passes each step, where it waits, and which component restarts or runs out of memory. It shows all environments, since they share the pipeline.",
+    "tabs": [
+     {
+      "id": "flow",
+      "name": "Flow"
+     },
+     {
+      "id": "collectors",
+      "name": "Gateways & collectors"
+     },
+     {
+      "id": "store",
+      "name": "Piper & GreptimeDB"
+     },
+     {
+      "id": "hosts",
+      "name": "Agents & Bee"
+     },
+     {
+      "id": "control",
+      "name": "Control plane"
+     }
+    ],
+    "panels": [
+     {
+      "tab_id": "flow",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "flow-metrics",
+      "title": "Records of metrics per second by step",
+      "unit": "records/s",
+      "w": 4,
+      "query": "sum by (kind) (eagle_component_records_per_second{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee|vector|otelcol|greptimedb\",component=~\"$Component\",signal=\"metrics\"})",
+      "x": 0,
+      "y": 0,
+      "h": 2
+     },
+     {
+      "tab_id": "flow",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "flow-logs",
+      "title": "Records of logs per second by step",
+      "unit": "records/s",
+      "w": 4,
+      "query": "sum by (kind) (eagle_component_records_per_second{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee|vector|otelcol|greptimedb\",component=~\"$Component\",signal=\"logs\"})",
+      "x": 4,
+      "y": 0,
+      "h": 2
+     },
+     {
+      "tab_id": "flow",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "flow-traces",
+      "title": "Records of traces per second by step",
+      "unit": "records/s",
+      "w": 4,
+      "query": "sum by (kind) (eagle_component_records_per_second{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee|vector|otelcol|greptimedb\",component=~\"$Component\",signal=\"traces\"})",
+      "x": 8,
+      "y": 0,
+      "h": 2
+     },
+     {
+      "tab_id": "flow",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "flow-requests-metrics",
+      "title": "Requests with metrics per second",
+      "unit": "requests/s",
+      "w": 4,
+      "query": "sum by (kind) (eagle_component_records_per_second{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|piper\",component=~\"$Component\",signal=\"metrics\"})",
+      "x": 0,
+      "y": 2,
+      "h": 2
+     },
+     {
+      "tab_id": "flow",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "flow-requests-logs",
+      "title": "Requests with logs per second",
+      "unit": "requests/s",
+      "w": 4,
+      "query": "sum by (kind) (eagle_component_records_per_second{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|piper\",component=~\"$Component\",signal=\"logs\"})",
+      "x": 4,
+      "y": 2,
+      "h": 2
+     },
+     {
+      "tab_id": "flow",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "flow-requests-traces",
+      "title": "Requests with traces per second",
+      "unit": "requests/s",
+      "w": 4,
+      "query": "sum by (kind) (eagle_component_records_per_second{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|piper\",component=~\"$Component\",signal=\"traces\"})",
+      "x": 8,
+      "y": 2,
+      "h": 2
+     },
+     {
+      "tab_id": "flow",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "flow-waiting",
+      "title": "Waiting by step",
+      "query": "sum by (kind, signal) (eagle_component_queue{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\".+\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "flow",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "flow-state",
+      "title": "Components that need somebody (2 a look, 3 blocked, 4 down)",
+      "thresholds": [
+       {
+        "value": 2,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, component) (eagle_component_state{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\".+\",component=~\"$Component\"}) >= 2",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "collectors",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "collectors-rate",
+      "title": "Passing per second by signal",
+      "unit": "/s",
+      "query": "max by (host_name, component, signal) (eagle_component_records_per_second{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|vector|otelcol\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "collectors",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "collectors-queue",
+      "title": "Waiting by signal",
+      "query": "max by (host_name, component, signal) (eagle_component_queue{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|vector|otelcol\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "collectors",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "collectors-buffer",
+      "title": "Fullest buffer",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 60,
+        "tone": "warning"
+       },
+       {
+        "value": 80,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, component) (eagle_component_buffer_ratio{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|vector|otelcol\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "collectors",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "collectors-rejected",
+      "title": "Records that collectors rejected per second",
+      "unit": "records/s",
+      "query": "sum by (signal) (rate(obstack_ingest_rejected_records_total{deployment_environment!=\"-\"}[$__rate_interval]))",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "collectors",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "collectors-state",
+      "title": "State (0 works, 1 runs, 2 a look, 3 blocked, 4 down)",
+      "thresholds": [
+       {
+        "value": 2,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, component) (eagle_component_state{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|vector|otelcol\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "collectors",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "collectors-restarts",
+      "title": "Restarts in the hour before",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, component) (eagle_component_restarts{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|vector|otelcol\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "collectors",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "collectors-memory-limit",
+      "title": "Memory used of its limit",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, component) (eagle_component_memory_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|vector|otelcol\",component=~\"$Component\"}) / (max by (host_name, component) (eagle_component_memory_limit_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|vector|otelcol\",component=~\"$Component\"}) > 0)",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "collectors",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "collectors-memory",
+      "title": "Memory used",
+      "unit": "B",
+      "query": "max by (host_name, component) (eagle_component_memory_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"gateway|vector|otelcol\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "store",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "store-rate",
+      "title": "Passing per second by signal",
+      "unit": "/s",
+      "query": "max by (host_name, component, signal) (eagle_component_records_per_second{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"piper|greptimedb\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "store",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "store-queue",
+      "title": "Waiting by signal",
+      "query": "max by (host_name, component, signal) (eagle_component_queue{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"piper|greptimedb\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "store",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "store-state",
+      "title": "State (0 works, 1 runs, 2 a look, 3 blocked, 4 down)",
+      "thresholds": [
+       {
+        "value": 2,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, component) (eagle_component_state{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"piper|greptimedb\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "store",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "store-restarts",
+      "title": "Restarts in the hour before",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, component) (eagle_component_restarts{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"piper|greptimedb\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "store",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "store-memory-limit",
+      "title": "Memory used of its limit",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, component) (eagle_component_memory_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"piper|greptimedb\",component=~\"$Component\"}) / (max by (host_name, component) (eagle_component_memory_limit_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"piper|greptimedb\",component=~\"$Component\"}) > 0)",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "store",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "store-memory",
+      "title": "Memory used",
+      "unit": "B",
+      "query": "max by (host_name, component) (eagle_component_memory_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"piper|greptimedb\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "hosts",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "hosts-rate",
+      "title": "Passing per second by signal",
+      "unit": "/s",
+      "query": "max by (host_name, component, signal) (eagle_component_records_per_second{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "hosts",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "hosts-queue",
+      "title": "Waiting by signal",
+      "query": "max by (host_name, component, signal) (eagle_component_queue{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "hosts",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "hosts-buffer",
+      "title": "Fullest buffer",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 60,
+        "tone": "warning"
+       },
+       {
+        "value": 80,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, component) (eagle_component_buffer_ratio{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "hosts",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "hosts-state",
+      "title": "State (0 works, 1 runs, 2 a look, 3 blocked, 4 down)",
+      "thresholds": [
+       {
+        "value": 2,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, component) (eagle_component_state{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "hosts",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "hosts-restarts",
+      "title": "Restarts in the hour before",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, component) (eagle_component_restarts{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "hosts",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "hosts-memory-limit",
+      "title": "Memory used of its limit",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, component) (eagle_component_memory_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee\",component=~\"$Component\"}) / (max by (host_name, component) (eagle_component_memory_limit_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee\",component=~\"$Component\"}) > 0)",
+      "x": 6,
+      "y": 4,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "hosts",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "hosts-memory",
+      "title": "Memory used",
+      "unit": "B",
+      "query": "max by (host_name, component) (eagle_component_memory_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"agent|bee\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 6,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "control",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "control-state",
+      "title": "State (0 works, 1 runs, 2 a look, 3 blocked, 4 down)",
+      "thresholds": [
+       {
+        "value": 2,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, component) (eagle_component_state{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"eagle|eaglesre|auth|openbao|builder|functions\",component=~\"$Component\"})",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "control",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "control-restarts",
+      "title": "Restarts in the hour before",
+      "thresholds": [
+       {
+        "value": 1,
+        "tone": "warning"
+       },
+       {
+        "value": 3,
+        "tone": "critical"
+       }
+      ],
+      "query": "max by (host_name, component) (eagle_component_restarts{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"eagle|eaglesre|auth|openbao|builder|functions\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 0,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "control",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "control-memory-limit",
+      "title": "Memory used of its limit",
+      "unit": "%",
+      "thresholds": [
+       {
+        "value": 80,
+        "tone": "warning"
+       },
+       {
+        "value": 90,
+        "tone": "critical"
+       }
+      ],
+      "query": "100 * max by (host_name, component) (eagle_component_memory_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"eagle|eaglesre|auth|openbao|builder|functions\",component=~\"$Component\"}) / (max by (host_name, component) (eagle_component_memory_limit_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"eagle|eaglesre|auth|openbao|builder|functions\",component=~\"$Component\"}) > 0)",
+      "x": 0,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     },
+     {
+      "tab_id": "control",
+      "signal": "metrics",
+      "viz": "timeseries",
+      "id": "control-memory",
+      "title": "Memory used",
+      "unit": "B",
+      "query": "max by (host_name, component) (eagle_component_memory_bytes{eagle_producer=\"infra\",deployment_environment!=\"-\",kind=~\"eagle|eaglesre|auth|openbao|builder|functions\",component=~\"$Component\"})",
+      "x": 6,
+      "y": 2,
+      "w": 6,
+      "h": 2
+     }
+    ]
+   },
+   "variables": [
+    {
+     "name": "Component",
+     "key": "component",
+     "values": [
+      "*"
+     ],
+     "selector": "eagle_component_state{eagle_producer=\"infra\",deployment_environment!=\"-\"}"
+    }
+   ],
+   "time_range_default": null
+  }
+ },
+ {
   "id": "host-system",
   "requirements": "Requires metrics read access and Eagle Infra Agent host metrics. Memory, swap, process, connection-tracking, pressure, limit, clock, DNS and certificate panels need an agent version that collects them. The journal panels also require logs read access and journal collection.",
   "document": {
